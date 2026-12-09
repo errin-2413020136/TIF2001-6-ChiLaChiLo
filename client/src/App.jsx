@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AuthField from './components/AuthField'
 import AuthSubmitButton from './components/AuthSubmitButton'
 import { getAuthValidationError } from './utils/authValidation'
 import { loginUser, registerUser } from './services/api'
+import { getProducts, getIngredients, getSales, createSale, updateProductStock, updateIngredientStock } from './services/inventoryApi'
 import './App.css'
 
 const initialFood = [
@@ -54,6 +55,36 @@ function App() {
   const foodStock = food.reduce((sum, item) => sum + item.stock, 0)
   const lowIngredients = ingredients.filter((item) => item.stock <= item.minimum).length
 
+  useEffect(() => {
+    if (page === 'login') return undefined
+    const controller = new AbortController()
+
+    async function loadOperationalData() {
+      try {
+        const [productData, ingredientData, salesData] = await Promise.all([
+          getProducts({}, { signal: controller.signal }),
+          getIngredients({}, { signal: controller.signal }),
+          getSales({ limit: 50 }, { signal: controller.signal }),
+        ])
+        setFood(productData.items || [])
+        setIngredients(ingredientData.items || [])
+        setTransactions((salesData.items || []).map((sale) => ({
+          id: sale.order_code,
+          time: new Date(sale.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+          shift: sale.shift_name || '-',
+          item: (sale.items || []).map((item) => `${item.name} (${item.quantity})`).join(', '),
+          method: sale.payment_method,
+          total: Number(sale.total),
+        })))
+      } catch (error) {
+        if (error.name !== 'AbortError') setNotice(error.message)
+      }
+    }
+
+    loadOperationalData()
+    return () => controller.abort()
+  }, [page])
+
   async function handleAuth(event) {
     event.preventDefault()
     setMessage('')
@@ -92,28 +123,47 @@ function App() {
     })
   }
 
-  function checkout() {
+  async function checkout() {
     if (!cart.length) return
-    const next = { id: `ORD-${1023 + transactions.length - 2}`, time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }), shift: shiftName, item: cart.map((item) => `${item.name} (${item.qty})`).join(', '), method: 'Tunai', total: cartTotal }
-    setTransactions((current) => [next, ...current])
-    setFood((current) => current.map((item) => {
-      const ordered = cart.find((cartItem) => cartItem.id === item.id)
-      return ordered ? { ...item, stock: Math.max(0, item.stock - ordered.qty) } : item
-    }))
-    setCart([])
-    setNotice('Transaksi berhasil dicatat pada data demo.')
+    try {
+      await createSale({
+        paymentMethod: 'cash',
+        items: cart.map((item) => ({ productId: item.id, quantity: item.qty })),
+      })
+      setCart([])
+      setNotice('Transaksi berhasil disimpan ke database.')
+      const [productData, salesData] = await Promise.all([getProducts(), getSales({ limit: 50 })])
+      setFood(productData.items || [])
+      setTransactions((salesData.items || []).map((sale) => ({
+        id: sale.order_code,
+        time: new Date(sale.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        shift: sale.shift_name || '-',
+        item: (sale.items || []).map((item) => `${item.name} (${item.quantity})`).join(', '),
+        method: sale.payment_method,
+        total: Number(sale.total),
+      })))
+    } catch (error) {
+      setNotice(error.message)
+    }
   }
 
-  function saveStock(event) {
+  async function saveStock(event) {
     event.preventDefault()
-    if (newStock === '' || Number(newStock) < 0) return
-    const update = (items) => items.map((item) => item.id === editing.id ? { ...item, stock: Number(newStock) } : item)
-    if (editing.type === 'food') setFood(update)
-    else setIngredients(update)
-    setEditing(null)
-    setNewStock('')
-    setStockNote('')
-    setNotice('Perubahan stok tersimpan pada data demo.')
+    if (!editing || newStock === '' || Number(newStock) < 0) return
+    try {
+      const payload = { stock: Number(newStock), note: stockNote }
+      if (editing.type === 'food') await updateProductStock(editing.id, payload)
+      else await updateIngredientStock(editing.id, payload)
+      const [productData, ingredientData] = await Promise.all([getProducts(), getIngredients()])
+      setFood(productData.items || [])
+      setIngredients(ingredientData.items || [])
+      setEditing(null)
+      setNewStock('')
+      setStockNote('')
+      setNotice('Perubahan stok berhasil disimpan ke database.')
+    } catch (error) {
+      setNotice(error.message)
+    }
   }
 
   function openStock(item, type) {
