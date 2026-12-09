@@ -19,7 +19,7 @@ async function request(path, { method = 'GET', body, signal } = {}) {
     })
   } catch (error) {
     if (error.name === 'AbortError') throw error
-    throw new Error('Tidak dapat terhubung ke server. Periksa koneksi API.')
+    throw new Error('Tidak dapat terhubung ke server. Periksa koneksi API.', { cause: error })
   }
 
   const result = await response.json().catch(() => ({}))
