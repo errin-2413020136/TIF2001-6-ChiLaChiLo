@@ -141,3 +141,14 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# General build outputs
+build/
+**/build/
+
+# Gradle cache and build state
+.gradle/
+**/.gradle/
+
+# Java keystore files (never commit private signing keys)
+*.jks
