@@ -40,28 +40,31 @@ Jumlah: 12 test.
 
 ### Backend
 Runner: Jest (`npm run test:coverage`).
-Jumlah sumber test yang tersedia: 21 test pada tiga file.
+Jumlah: 21 test pada tiga file.
 
-| ID | File | Skenario terwakili | Jenis | Hasil yang diharapkan |
+| ID | File | Test yang diuji | Jenis | Hasil yang diharapkan |
 |---|---|---|---|---|
-| BE-01 | `auth.validation.test.js` | Normalisasi string / input bukan string | Boundary / Negative | Input dinormalisasi dengan aman |
-| BE-02 | `auth.validation.test.js` | Username terlalu pendek / karakter terlarang | Negative | Validasi menolak input |
-| BE-03 | `auth.validation.test.js` | Email tidak valid | Negative | Validasi menolak email |
-| BE-04 | `auth.validation.test.js` | Password kurang dari 8 / lebih dari 72 karakter | Boundary / Negative | Validasi menolak panjang di luar batas |
-| BE-05 | `auth.validation.test.js` | Payload kosong/null | Negative | Validasi menolak payload |
-| BE-06 | `auth.controller.test.js` | Register data valid | Positive | HTTP 201, password di-hash dan token diterbitkan |
-| BE-07 | `auth.controller.test.js` | Register username/email duplikat | Negative | HTTP 409 |
-| BE-08 | `auth.controller.test.js` | Login dengan akun tidak ditemukan | Negative | HTTP 401 |
-| BE-09 | `auth.controller.test.js` | Akses tanpa Bearer token | Negative | HTTP 401 |
-| BE-10 | `auth.controller.test.js` | JWT secret tidak tersedia | Negative | HTTP 500 terkendali, user tidak disimpan |
-| BE-11 | `auth.controller.test.js` | Token valid dan role terpasang | Positive | Middleware memuat identitas dan melanjutkan |
-| BE-12 | `inventory.controller.test.js` | List produk cabang default | Positive | HTTP 200 dan item dikembalikan |
-| BE-13 | `inventory.controller.test.js` | Penyesuaian stok negatif | Boundary / Negative | HTTP 400 sebelum transaksi dibuka |
-| BE-14 | `inventory.controller.test.js` | Penyesuaian stok valid dan movement dicatat | Positive | Transaksi commit, log pergerakan disimpan |
-| BE-15 | `inventory.controller.test.js` | Keranjang penjualan kosong | Negative | HTTP 400 sebelum transaksi dibuka |
-| BE-16 | `inventory.controller.test.js` | Stok tidak cukup saat penjualan | Negative | Transaksi rollback dan HTTP 409 |
-
-Catatan: tabel ringkas di atas menunjukkan kelompok skenario utama yang relevan. Kode sumber test tetap menjadi acuan untuk menghitung test case Jest yang benar-benar dijalankan. Test backend memakai mock database; test tersebut tidak membuktikan koneksi PostgreSQL real.
+| BE-01 | `auth.validation.test.js` | Menghapus spasi di awal dan akhir | Boundary | Nilai dinormalisasi |
+| BE-02 | `auth.validation.test.js` | Input bukan string menghasilkan string kosong | Negative | Tidak terjadi error tipe |
+| BE-03 | `auth.validation.test.js` | Data valid dan email dinormalisasi | Positive | Data diterima |
+| BE-04 | `auth.validation.test.js` | Username kurang dari 3 karakter | Boundary / Negative | Validasi menolak |
+| BE-05 | `auth.validation.test.js` | Username mengandung karakter terlarang | Negative | Validasi menolak |
+| BE-06 | `auth.validation.test.js` | Email tidak valid | Negative | Validasi menolak |
+| BE-07 | `auth.validation.test.js` | Password kurang dari 8 karakter | Boundary / Negative | Validasi menolak |
+| BE-08 | `auth.validation.test.js` | Password lebih dari 72 karakter | Boundary / Negative | Validasi menolak |
+| BE-09 | `auth.validation.test.js` | Input kosong atau null | Negative | Validasi menolak |
+| BE-10 | `auth.controller.test.js` | Register dengan input tidak valid tanpa query database | Negative | HTTP 400; database tidak dipanggil |
+| BE-11 | `auth.controller.test.js` | Register ketika JWT secret belum dikonfigurasi | Negative | HTTP 500; user tidak disimpan |
+| BE-12 | `auth.controller.test.js` | Register valid menyimpan hash password dan token | Positive | HTTP 201; password tersimpan sebagai hash |
+| BE-13 | `auth.controller.test.js` | Username/email duplikat | Negative | HTTP 409 |
+| BE-14 | `auth.controller.test.js` | Login dengan kredensial yang salah | Negative | HTTP 401 |
+| BE-15 | `auth.controller.test.js` | Request tanpa Bearer token | Negative | HTTP 401; middleware menolak |
+| BE-16 | `auth.controller.test.js` | Middleware menerima token valid | Positive | Identitas diverifikasi dan `next()` dipanggil |
+| BE-17 | `inventory.controller.test.js` | List produk dari cabang default | Positive | HTTP 200; daftar item dikembalikan |
+| BE-18 | `inventory.controller.test.js` | Penyesuaian stok negatif | Boundary / Negative | HTTP 400 sebelum transaksi dibuka |
+| BE-19 | `inventory.controller.test.js` | Penyesuaian stok valid menyimpan movement dalam satu transaksi | Positive | Transaksi commit dan riwayat tercatat |
+| BE-20 | `inventory.controller.test.js` | Keranjang penjualan kosong | Negative | HTTP 400 sebelum transaksi dibuka |
+| BE-21 | `inventory.controller.test.js` | Stok tidak cukup pada penjualan | Negative | Transaksi rollback dan HTTP 409 |
 
 ## 3. Konfigurasi workflow
 
