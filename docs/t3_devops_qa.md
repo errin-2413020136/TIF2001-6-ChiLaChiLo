@@ -8,7 +8,7 @@ Dokumen ini mengonsolidasikan bukti Tugas 3 (T3) untuk peran Mhs 3 - DevOps & QA
 - Platform: Web React, backend Node.js/Express
 - Repository: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo
 - Branch T3: `chore/devops-lint-setup`
-- Issue: #undefined
+- Issue: #56
 
 ## Komponen DevOps yang sudah tersedia di main
 - `client/eslint.config.js`: konfigurasi lint frontend React.
