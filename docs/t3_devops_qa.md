@@ -42,7 +42,7 @@ npm run test:coverage
 
 ## Bukti eksekusi CI
 - Run #58 (4 November 2026) sukses: 12 test frontend dan 16 test backend lulus; coverage backend snapshot tersebut 66.25% statements, 69.44% branches, 66.66% functions, 66.25% lines.
-- Run #107 (16 Desember 2026) dan #108 (17 Desember 2026) gagal di server ESLint: 13 pelanggaran aturan `curly` di `server/src/controllers/inventory.controller.js` dan `server/tests/inventory.controller.test.js`.
+- Run #107 (16 Desember 2026), #108 (17 Desember 2026), #109 dan #111 (18 Desember 2026, push), serta #112 (18 Desember 2026, PR #57) gagal di server ESLint: 13 pelanggaran aturan `curly` di `server/src/controllers/inventory.controller.js` dan `server/tests/inventory.controller.test.js`. Pada Run #112, job client berhasil sedangkan server lint dan CI Required gagal.
 - Error tersebut adalah temuan kualitas kode backend dan harus diperbaiki oleh pemilik backend. Aturan lint tidak diturunkan untuk membuat pipeline tampak sukses.
 
 ## Peer review
