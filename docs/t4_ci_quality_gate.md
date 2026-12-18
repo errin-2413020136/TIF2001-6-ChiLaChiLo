@@ -113,10 +113,10 @@ Bukti T4 terbaru:
 - Issue T4: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/issues/58
 - PR T4: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/pull/59
 - Run #118 (push branch T4): https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50284220027 - success.
-- Run #119 (Pull Request #59): https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50284376709 - success.
-- Client Run #119: 12 test lulus, 0 gagal; ESLint dan production build berhasil.
-- Backend Run #119: 3 test suites dan 21 test lulus, 0 gagal; ESLint dan syntax check berhasil; artifact coverage berhasil diunggah (ID 17221116874).
-- Backend coverage Run #119: 47.77% statements, 56.44% branches, 44.44% functions, 47.75% lines. Coverage ini lebih rendah dari snapshot Run #58 karena suite backend kini mencakup test inventaris; angka coverage bukan bukti bahwa seluruh cabang logika sudah diuji.
+- Run #123 (Pull Request #59): https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50284601133 - success.
+- Client Run #123: 12 test lulus, 0 gagal; ESLint dan production build berhasil.
+- Backend Run #123: 3 test suites dan 21 test lulus, 0 gagal; ESLint dan syntax check berhasil; artifact coverage berhasil diunggah (ID 17219244744).
+- Backend coverage Run #123: 47.77% statements, 56.44% branches, 44.44% functions, 47.75% lines. Coverage ini lebih rendah dari snapshot Run #58 karena suite backend kini mencakup test inventaris; angka coverage bukan bukti bahwa seluruh cabang logika sudah diuji.
 - Job `CI Required`: success; log menyatakan seluruh required jobs sukses.
 - Screenshot lokal belum tersedia dari sesi ini. Jalankan perintah pada Bagian 6 di komputer lokal dan lampirkan tangkapan terminal asli bila pengajar meminta screenshot lokal.
 
