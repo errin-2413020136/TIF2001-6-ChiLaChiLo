@@ -106,13 +106,18 @@ Tujuannya bukan melonggarkan lint, melainkan membuat standar lint yang sudah dis
 ## 5. Pembuktian CI dan Quality Gate
 
 Bukti historis:
-- Run #58 (4 November 2026): success pada snapshot sebelum penambahan test inventaris. Client 12 test; server 16 test; server coverage 66.25% statements, 69.44% branches, 66.66% functions, 66.25% lines.
-- Run #107-#114 (Desember 2026): client checks berhasil, tetapi backend lint gagal pada 13 temuan `curly`; gate `CI Required` gagal. Run-run tersebut merupakan bukti negatif bahwa gate menghalangi status hijau.
+- Run #58 (4 November 2026): success pada snapshot sebelum penambahan test inventaris. Client 12 test; server 16 test; coverage saat itu 66.25% statements, 69.44% branches, 66.66% functions, 66.25% lines.
+- Run #107-#114 (Desember 2026): client checks berhasil, tetapi backend lint gagal pada 13 temuan `curly`; gate `CI Required` gagal. Temuan format tersebut telah diperbaiki di branch T4 dengan menambahkan braces saja, tanpa mengubah logika bisnis.
 
 Bukti T4 terbaru:
+- Issue T4: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/issues/58
 - PR T4: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/pull/59
-- Run CI: tautan Actions akan ditambahkan sesudah GitHub menyelesaikan workflow pada PR.
-- Hasil count test dan coverage harus ditranskripsi dari log aktual; jangan mengira hasil test dari jumlah baris pada matriks.
+- Run #118 (push branch T4): https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50284220027 - success.
+- Run #119 (Pull Request #59): https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50284376709 - success.
+- Client Run #119: 12 test lulus, 0 gagal; ESLint dan production build berhasil.
+- Backend Run #119: 3 test suites dan 21 test lulus, 0 gagal; ESLint dan syntax check berhasil; artifact coverage berhasil diunggah (ID 17221116874).
+- Backend coverage Run #119: 47.77% statements, 56.44% branches, 44.44% functions, 47.75% lines. Coverage ini lebih rendah dari snapshot Run #58 karena suite backend kini mencakup test inventaris; angka coverage bukan bukti bahwa seluruh cabang logika sudah diuji.
+- Job `CI Required`: success; log menyatakan seluruh required jobs sukses.
 - Screenshot lokal belum tersedia dari sesi ini. Jalankan perintah pada Bagian 6 di komputer lokal dan lampirkan tangkapan terminal asli bila pengajar meminta screenshot lokal.
 
 ### Status ruleset saat audit
