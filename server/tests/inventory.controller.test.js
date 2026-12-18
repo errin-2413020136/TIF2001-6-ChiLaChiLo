@@ -18,7 +18,9 @@ function transactionClient(results) {
     query: jest.fn(),
     release: jest.fn(),
   };
-  for (const result of results) client.query.mockResolvedValueOnce(result);
+  for (const result of results) {
+    client.query.mockResolvedValueOnce(result);
+  }
   return client;
 }
 
