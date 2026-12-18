@@ -9,8 +9,12 @@ function parsePositiveId(value) {
 
 async function resolveBranchId(value) {
   const requested = value === undefined ? null : parsePositiveId(value);
-  if (value !== undefined && !requested) return null;
-  if (requested) return requested;
+  if (value !== undefined && !requested) {
+    return null;
+  }
+  if (requested) {
+    return requested;
+  }
   const result = await pool.query("SELECT id FROM branches WHERE name = $1", ["Cabang Nganjuk"]);
   return result.rows[0]?.id || null;
 }
@@ -23,7 +27,9 @@ function respondServerError(res, error, label) {
 async function listProducts(req, res) {
   try {
     const branchId = await resolveBranchId(req.query.branchId);
-    if (!branchId) return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    if (!branchId) {
+      return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    }
     const result = await pool.query(
       "SELECT id, name, price::float AS price, stock, unit FROM products WHERE branch_id = $1 AND is_active = TRUE ORDER BY id",
       [branchId]
@@ -37,7 +43,9 @@ async function listProducts(req, res) {
 async function listIngredients(req, res) {
   try {
     const branchId = await resolveBranchId(req.query.branchId);
-    if (!branchId) return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    if (!branchId) {
+      return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    }
     const result = await pool.query(
       "SELECT id, name, stock::float AS stock, minimum_stock::float AS minimum, unit, (stock <= minimum_stock) AS needs_restock FROM ingredients WHERE branch_id = $1 ORDER BY id",
       [branchId]
@@ -188,7 +196,9 @@ async function listSales(req, res) {
   const limit = Math.min(parsePositiveId(req.query.limit) || 50, 100);
   try {
     const branchId = await resolveBranchId(req.query.branchId);
-    if (!branchId) return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    if (!branchId) {
+      return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    }
     const result = await pool.query(
       `SELECT s.id, s.order_code, s.payment_method, s.total_amount::float AS total, s.created_at, sh.name AS shift_name,
         COALESCE(json_agg(json_build_object('name', si.product_name, 'quantity', si.quantity, 'subtotal', si.subtotal::float)) FILTER (WHERE si.id IS NOT NULL), '[]') AS items
@@ -213,7 +223,9 @@ async function listBranches(_req, res) {
 
 async function branchSummary(req, res) {
   const branchId = parsePositiveId(req.params.id);
-  if (!branchId) return res.status(400).json({ message: "ID cabang tidak valid." });
+  if (!branchId) {
+    return res.status(400).json({ message: "ID cabang tidak valid." });
+  }
   try {
     const result = await pool.query(
       `SELECT b.id, b.name, b.manager_name, b.status,
@@ -232,7 +244,9 @@ async function branchSummary(req, res) {
        WHERE b.id = $1`,
       [branchId]
     );
-    if (!result.rows[0]) return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    if (!result.rows[0]) {
+      return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    }
     return res.status(200).json({ branch: result.rows[0] });
   } catch (error) {
     return respondServerError(res, error, "Branch summary failed");
@@ -242,7 +256,9 @@ async function branchSummary(req, res) {
 async function listShifts(req, res) {
   try {
     const branchId = await resolveBranchId(req.query.branchId);
-    if (!branchId) return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    if (!branchId) {
+      return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    }
     const result = await pool.query(
       "SELECT id, name, status, started_at, ended_at FROM shifts WHERE branch_id = $1 ORDER BY started_at DESC LIMIT 30",
       [branchId]
@@ -264,7 +280,9 @@ async function openShift(req, res) {
       "SELECT id FROM shifts WHERE branch_id = $1 AND status = 'active' LIMIT 1",
       [branchId]
     );
-    if (existing.rows[0]) return res.status(409).json({ message: "Masih ada shift aktif pada cabang ini." });
+    if (existing.rows[0]) {
+      return res.status(409).json({ message: "Masih ada shift aktif pada cabang ini." });
+    }
     const result = await pool.query(
       "INSERT INTO shifts (branch_id, name, opened_by, status) VALUES ($1, $2, $3, 'active') RETURNING id, name, status, started_at",
       [branchId, name, req.auth.sub]
@@ -282,7 +300,9 @@ async function listStockMovements(req, res) {
   const limit = Math.min(parsePositiveId(req.query.limit) || 50, 100);
   try {
     const branchId = await resolveBranchId(req.query.branchId);
-    if (!branchId) return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    if (!branchId) {
+      return res.status(404).json({ message: "Cabang tidak ditemukan." });
+    }
     const result = await pool.query(
       `SELECT id, item_type, product_id, ingredient_id, movement_type,
         quantity_before::float AS quantity_before, quantity_after::float AS quantity_after,
@@ -298,13 +318,17 @@ async function listStockMovements(req, res) {
 
 async function closeActiveShift(req, res) {
   const branchId = await resolveBranchId(req.body?.branchId);
-  if (!branchId) return res.status(404).json({ message: "Cabang tidak ditemukan." });
+  if (!branchId) {
+    return res.status(404).json({ message: "Cabang tidak ditemukan." });
+  }
   try {
     const result = await pool.query(
       "UPDATE shifts SET status = 'closed', ended_at = CURRENT_TIMESTAMP, closed_by = $1 WHERE branch_id = $2 AND status = 'active' RETURNING id, name, status, started_at, ended_at",
       [req.auth.sub, branchId]
     );
-    if (!result.rows[0]) return res.status(409).json({ message: "Tidak ada shift aktif untuk diakhiri." });
+    if (!result.rows[0]) {
+      return res.status(409).json({ message: "Tidak ada shift aktif untuk diakhiri." });
+    }
     return res.status(200).json({ message: "Shift berhasil diakhiri.", shift: result.rows[0] });
   } catch (error) {
     return respondServerError(res, error, "Close shift failed");
