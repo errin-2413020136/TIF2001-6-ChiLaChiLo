@@ -38,6 +38,7 @@ function App() {
   const [ingredients, setIngredients] = useState(initialIngredients)
   const [editing, setEditing] = useState(null)
   const [newStock, setNewStock] = useState('')
+  const [newStockName, setNewStockName] = useState('')
   const [stockNote, setStockNote] = useState('')
   const [cart, setCart] = useState([])
   const [transactions, setTransactions] = useState([
@@ -127,19 +128,32 @@ function App() {
 
   function saveStock(event) {
     event.preventDefault()
-    if (newStock === '' || Number(newStock) < 0) return
-    const update = (items) => items.map((item) => item.id === editing.id ? { ...item, stock: Number(newStock) } : item)
-    if (editing.type === 'food') setFood(update)
-    else setIngredients(update)
+    if (newStock === '' || Number(newStock) < 0 || (editing.isNew && !newStockName.trim())) return
+    if (editing.isNew && editing.type === 'food') setFood((items) => [...items, { id: Math.max(0, ...items.map((x) => x.id)) + 1, name: newStockName.trim(), price: 10000, stock: Number(newStock), unit: 'Porsi' }])
+    else if (editing.isNew) setIngredients((items) => [...items, { id: Math.max(0, ...items.map((x) => x.id)) + 1, name: newStockName.trim(), stock: Number(newStock), unit: 'kg', minimum: 2 }])
+    else {
+      const update = (items) => items.map((item) => item.id === editing.id ? { ...item, stock: Number(newStock) } : item)
+      if (editing.type === 'food') setFood(update)
+      else setIngredients(update)
+    }
     setEditing(null)
     setNewStock('')
+    setNewStockName('')
     setStockNote('')
-    setNotice('Perubahan stok tersimpan pada data demo.')
+    setNotice(editing.isNew ? 'Item baru berhasil ditambahkan ke data demo.' : 'Perubahan stok tersimpan pada data demo.')
   }
 
   function openStock(item, type) {
     setEditing({ ...item, type })
     setNewStock(String(item.stock))
+    setNewStockName(item.name)
+    setStockNote('')
+  }
+
+  function openNewStock() {
+    setEditing({ type: page === 'Stok Menu' ? 'food' : 'ingredient', isNew: true, name: '' })
+    setNewStock('0')
+    setNewStockName('')
     setStockNote('')
   }
 
@@ -212,7 +226,7 @@ function App() {
         <header className="topbar"><div><span className="breadcrumb">Dashboard /</span> {pageTitle}</div><button className="shift-pill" onClick={() => setPage('Rekap & Shift')}>● Shift Aktif: {shiftName}</button></header>
         {notice && <button className="notice" onClick={() => setNotice('')}>{notice} <b>×</b></button>}
         <div className="page-content">
-          <div className="page-heading"><div><span className="section-mark" /><h1>{pageTitle}</h1><p>{page === 'Kasir Penjualan' ? 'Catat pesanan pelanggan dan proses pembayaran.' : 'Pantau dan kelola data operasional Chilla-Chillo.'}</p></div>{page === 'Kelola Cabang' && <button className="subtle-button">Cabang Nganjuk (Pusat)⌄</button>}{page === 'Stok Menu' || page === 'Stok Bahan Baku' ? <button className="subtle-button">⇧ Unduh Data</button> : null}</div>
+          <div className="page-heading"><div><span className="section-mark" /><h1>{pageTitle}</h1><p>{page === 'Kasir Penjualan' ? 'Catat pesanan pelanggan dan proses pembayaran.' : 'Pantau dan kelola data operasional Chilla-Chillo.'}</p></div>{page === 'Kelola Cabang' && <button className="subtle-button">Cabang Nganjuk (Pusat)⌄</button>}{page === 'Stok Menu' || page === 'Stok Bahan Baku' ? <button className="primary-button" onClick={openNewStock}>＋ Tambah Stok</button> : null}</div>
 
           {page === 'Kasir Penjualan' && <div className="pos-layout"><section><div className="section-title"><h2>Menu Tersedia</h2><span>3 Makanan</span></div><div className="product-grid">{food.map((item) => <article className="product-card" key={item.id}><div className="food-placeholder">🍽</div><span className="stock-tag">{item.stock} porsi</span><h3>{item.name}</h3><b className="price">Rp {money(item.price)}</b><button className="add-button" onClick={() => addToCart(item)} disabled={item.stock === 0}>＋ Tambah</button></article>)}</div><div className="section-title recent-title"><h2>Transaksi Terbaru</h2><button className="link-button" onClick={() => setPage('Rekap & Shift')}>Lihat semua</button></div><TransactionTable rows={transactions.slice(0, 3)} /></section><aside className="cart-panel"><h2>Keranjang Makanan</h2>{cart.length === 0 ? <div className="empty-cart"><span>▱</span><b>Keranjang masih kosong</b><small>Pilih menu makanan untuk memulai pesanan.</small></div> : <div className="cart-items">{cart.map((item) => <div className="cart-line" key={item.id}><div><b>{item.name}</b><small>Rp {money(item.price)}</small></div><div className="qty-control"><button onClick={() => setCart((current) => current.map((x) => x.id === item.id ? { ...x, qty: Math.max(1, x.qty - 1) } : x))}>−</button>{item.qty}<button onClick={() => addToCart(item)}>＋</button></div></div>)}</div>}<div className="cart-summary"><label className="cash-field">UANG TUNAI DITERIMA (RP)<input type="number" min="0" value={cashReceived} onChange={(e) => setCashReceived(e.target.value)} placeholder="Contoh: 100000" /></label><div className="change-line"><span>Kembalian</span><b>Rp {money(paymentMethod === 'Tunai' ? Math.max(0, Number(cashReceived || 0) - cartTotal) : 0)}</b></div><div className="payment-methods"><button className={paymentMethod === 'Tunai' ? 'payment-choice selected' : 'payment-choice'} onClick={() => setPaymentMethod('Tunai')}>▣ Bayar Tunai</button><button className={paymentMethod === 'QRIS' ? 'payment-choice selected' : 'payment-choice'} onClick={() => setPaymentMethod('QRIS')}>▦ QRIS</button></div><div><span>Subtotal Makanan</span><b>Rp {money(cartTotal)}</b></div><div className="total-line"><span>Total Pembayaran</span><b>Rp {money(cartTotal)}</b></div><button className="primary-button" disabled={!cart.length || !shiftActive || (paymentMethod === 'Tunai' && Number(cashReceived) < cartTotal)} onClick={checkout}>Selesaikan Pembayaran</button></div></aside></div>}
 
@@ -226,7 +240,7 @@ function App() {
           {page === 'Kelola Cabang' && <>{detailBranch ? <><button className="back-button" onClick={() => setDetailBranch(false)}>← Kembali ke daftar cabang</button><div className="stats-grid"><Stat label="Total penjualan cabang" value="Rp 3.900.000" detail="Periode bulan ini" /><Stat label="Total porsi terjual" value="85 Pcs" detail="Seluruh menu" /><Stat label="Status cabang" value="Perlu perhatian" detail="Periksa ketersediaan stok" danger /></div><div className="table-card"><div className="table-heading"><h2>Informasi Cabang</h2><span>{selectedBranch}</span></div><div className="branch-detail"><p>Nama cabang <b>{selectedBranch}</b></p><p>Penanggung jawab <b>Joko Widodo</b></p><p>Status operasional <b>Beroperasi normal</b></p></div></div></> : <><div className="stats-grid"><Stat label="Total omzet semua cabang" value="Rp 14.850.000" detail="Penjualan bulan ini" /><Stat label="Total porsi makanan" value="342 Pcs" detail="Porsi terjual" /><Stat label="Cabang teraktif" value="Cabang Nganjuk" detail="Performa tertinggi" /></div><div className="table-card"><div className="table-heading"><h2>Rekapitulasi Kinerja Cabang</h2><span>3 cabang</span></div><table><thead><tr><th>NAMA CABANG</th><th>KEPALA CABANG</th><th>TOTAL PENJUALAN</th><th>PORSI TERJUAL</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody>{branches.map((branch) => <tr key={branch.name}><td><b>{branch.name}</b><small>Cabang operasional</small></td><td>{branch.manager}</td><td className="price">{branch.sales}</td><td>{branch.portions} Pcs</td><td><span className={branch.status === 'Aktif' ? 'status-safe' : 'status-warning'}>{branch.status}</span></td><td><button className="edit-button" onClick={() => { setSelectedBranch(branch.name); setDetailBranch(true) }}>Detail</button></td></tr>)}</tbody></table></div><div className="info-banner">Data kinerja cabang menggunakan data contoh untuk tampilan frontend.</div></>}</>}
         </div>
       </main>
-      {editing && <div className="modal-backdrop" role="presentation"><form className="stock-modal" onSubmit={saveStock}><button type="button" className="modal-close" onClick={() => setEditing(null)}>×</button><span className="red-kicker">PERBARUI STOK</span><h2>Edit Stok {editing.type === 'food' ? 'Makanan' : 'Bahan Baku'}</h2><p>Perbarui jumlah stok untuk {editing.name}.</p><label>Nama item<input value={editing.name} disabled /></label><label>Stok saat ini<input value={editing.stock + ' ' + (editing.unit || 'porsi')} disabled /></label><label>Stok baru<input type="number" min="0" value={newStock} onChange={(e) => setNewStock(e.target.value)} required /></label><label>Catatan perubahan<textarea value={stockNote} onChange={(e) => setStockNote(e.target.value)} placeholder="Tuliskan alasan perubahan stok" /></label><div className="modal-actions"><button type="button" className="subtle-button" onClick={() => setEditing(null)}>Batal</button><button className="primary-button" type="submit">Simpan Perubahan</button></div></form></div>}
+      {editing && <div className="modal-backdrop" role="presentation"><form className="stock-modal" onSubmit={saveStock}><button type="button" className="modal-close" onClick={() => setEditing(null)}>×</button><span className="red-kicker">{editing.isNew ? 'TAMBAH DATA STOK' : 'PERBARUI STOK'}</span><h2>{editing.isNew ? 'Tambah Stok' : 'Edit Stok'} {editing.type === 'food' ? 'Menu' : 'Bahan Baku'}</h2><p>{editing.isNew ? 'Masukkan nama item dan jumlah stok awal.' : `Perbarui jumlah stok untuk ${editing.name}.`}</p><label>Nama item<input value={editing.isNew ? newStockName : editing.name} disabled={!editing.isNew} onChange={(e) => setNewStockName(e.target.value)} required /></label>{!editing.isNew && <label>Stok saat ini<input value={editing.stock + ' ' + (editing.unit || 'porsi')} disabled /></label>}<label>{editing.isNew ? 'Stok awal' : 'Stok baru'}<input type="number" min="0" value={newStock} onChange={(e) => setNewStock(e.target.value)} required /></label><label>Catatan perubahan<textarea value={stockNote} onChange={(e) => setStockNote(e.target.value)} placeholder="Tuliskan alasan perubahan stok" /></label><div className="modal-actions"><button type="button" className="subtle-button" onClick={() => setEditing(null)}>Batal</button><button className="primary-button" type="submit">Simpan Perubahan</button></div></form></div>}
     </div>
   )
 }
