@@ -26,7 +26,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: web-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -79,19 +79,6 @@ jobs:
         with:
           node-version: 22
 
-      # Temporary bootstrap: generate a lockfile on GitHub's runner and upload it,
-      # so the exact dependency graph can be committed to the branch.
-      - name: Generate server package lock
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Upload server package lock bootstrap
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: server-package-lock-bootstrap
-          path: server/package-lock.json
-          if-no-files-found: error
-          retention-days: 1
-
       - name: Cache server npm downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
@@ -121,18 +108,6 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
  
-      # This one-time bootstrap commit is restricted to the T4 remediation branch.
-      # It is removed from the workflow after the lockfile has been committed.
-      - name: Commit generated server lockfile to remediation branch
-        if: ${{ github.event_name == 'push' && github.ref_name == 'fix/t4-audit-remediation' }}
-        working-directory: .
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add server/package-lock.json
-          git commit -m "build(server): add npm dependency lockfile"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-
 
   ci-required:
     name: CI Required
