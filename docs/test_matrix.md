@@ -1,70 +1,134 @@
-# Matriks Pengujian Sprint 1 — Autentikasi
+# Matriks Unit Testing T4 — ChiLa-Chillo
 
-Dokumen ini merangkum skenario unit test yang sudah ditulis tim dan pemeriksaan manual yang masih diperlukan. Status test otomatis harus dikonfirmasi melalui hasil CI aktual; keberadaan file test saja belum membuktikan test berhasil.
+## Identitas dan sumber
+- Proyek: Kelompok 6 — ChiLa-Chillo
+- Peran DevOps-QA: Errin Shafa' Otsama (2413020136)
+- Branch audit: `fix/t4-audit-remediation`
+- CI Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
+- Pengujian berjalan di GitHub Actions Run #149: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50940042357
 
-## Frontend — validasi dan state UI
+Matriks ini dipetakan langsung dari empat file test yang dieksekusi oleh workflow. Status "PASS" merujuk pada run CI #149, bukan sekadar keberadaan file.
 
-Runner: Node.js built-in test runner melalui `npm test` dari direktori `client/`.
+## Ringkasan hasil Run #149
+| Lapisan | Runner | File test | Jumlah | Hasil |
+|---|---|---|---:|---|
+| Frontend | Node.js built-in `node --test` | `client/src/utils/authValidation.test.js` | 14 | 14 lulus, 0 gagal |
+| Backend validasi | Jest | `server/tests/auth.validation.test.js` | 13 | 13 lulus |
+| Backend autentikasi | Jest | `server/tests/auth.controller.test.js` | 23 | 23 lulus |
+| Backend inventaris | Jest | `server/tests/inventory.controller.test.js` | 24 | 24 lulus |
+| **Total** |  | **4 file** | **74** | **74 lulus, 0 gagal** |
 
-| ID | Skenario | Hasil yang diharapkan | Bukti implementasi | Status |
+## Frontend — 14 skenario
+File: [authValidation.test.js](../client/src/utils/authValidation.test.js)
+
+| ID | Lokasi implementasi | Nama skenario aktual | Jenis | Ekspektasi |
 |---|---|---|---|---|
-| FE-AUTH-01 | Registrasi dengan username, email, password, dan konfirmasi valid | Tidak ada pesan validasi | `client/src/utils/authValidation.test.js` | Test tersedia; Run #58 lulus |
-| FE-AUTH-02 | Email tidak valid | Validasi email menolak input | File test yang sama | Test tersedia; Run #58 lulus |
-| FE-AUTH-03 | Password kurang dari 8 karakter | Validasi password menolak input | File test yang sama | Test tersedia; Run #58 lulus |
-| FE-AUTH-04 | Konfirmasi password berbeda | Validasi menolak input | File test yang sama | Test tersedia; Run #58 lulus |
-| FE-AUTH-05 | Username kosong/kurang dari 2 karakter non-spasi | Validasi menolak input | File test yang sama | Test tersedia; Run #58 lulus |
-| FE-AUTH-06 | Login dengan email dan password valid | Tidak ada pesan validasi | File test yang sama | Test tersedia; Run #58 lulus |
-| FE-AUTH-07 | Email dengan spasi di awal/akhir | Spasi dibersihkan sebelum validasi | File test yang sama | Test tersedia; Run #58 lulus |
-| FE-AUTH-08 | Password tepat 8 karakter | Input diterima | File test yang sama | Test tersedia; Run #58 lulus |
-| FE-AUTH-09 | Username tepat 3 karakter | Input diterima | File test yang sama | Test tersedia; Run #140 lulus |
-| FE-AUTH-10 | Username lebih dari 30 karakter | Validasi menolak input | File test yang sama | Test tersedia; Run #140 lulus |
-| FE-UI-01 | Konten halaman Login/Register | Judul, deskripsi, dan switch action sesuai mode | `client/src/utils/authValidation.test.js` | Test tersedia; Run #58 lulus |
-| FE-UI-02 | Label tombol submit saat idle/loading | Label sesuai mode dan status loading | File test yang sama | Test tersedia; Run #58 lulus |
+| FE-01 | client/src/utils/authValidation.test.js | accepts valid registration details | Positif | Validasi menerima data |
+| FE-02 | client/src/utils/authValidation.test.js | rejects malformed email addresses | Negatif | Validasi menolak data |
+| FE-03 | client/src/utils/authValidation.test.js | rejects passwords shorter than eight characters | Negatif | Validasi menolak data |
+| FE-04 | client/src/utils/authValidation.test.js | rejects mismatched password confirmation | Negatif | Validasi menolak data |
+| FE-05 | client/src/utils/authValidation.test.js | rejects usernames shorter than three characters | Negatif | Validasi menolak data |
+| FE-06 | client/src/utils/authValidation.test.js | accepts a username with exactly three characters | Boundary | Hasil sesuai batas yang ditetapkan |
+| FE-07 | client/src/utils/authValidation.test.js | rejects usernames longer than thirty characters | Negatif | Validasi menolak data |
+| FE-08 | client/src/utils/authValidation.test.js | accepts valid login details without registration-only fields | Positif | Validasi menerima data |
+| FE-09 | client/src/utils/authValidation.test.js | rejects malformed email on login too | Negatif | Validasi menolak data |
+| FE-10 | client/src/utils/authValidation.test.js | trims email whitespace before checking its format | Boundary | Hasil sesuai batas yang ditetapkan |
+| FE-11 | client/src/utils/authValidation.test.js | accepts a password with exactly eight characters | Boundary | Hasil sesuai batas yang ditetapkan |
+| FE-12 | client/src/utils/authValidation.test.js | returns login page copy and switch action | Boundary | Hasil sesuai batas yang ditetapkan |
+| FE-13 | client/src/utils/authValidation.test.js | returns registration page copy and switch action | Boundary | Hasil sesuai batas yang ditetapkan |
+| FE-14 | client/src/utils/authValidation.test.js | shows submit label based on loading and form mode | Boundary | Hasil sesuai batas yang ditetapkan |
 
-## Backend — validasi, register, login, dan JWT
+## Backend — 60 skenario
+### Validasi — 13 skenario
+File: [auth.validation.test.js](../server/tests/auth.validation.test.js)
 
-Runner: Jest melalui `npm test` atau `npm run test:coverage` dari direktori `server/`.
-
-| ID | Skenario | Hasil yang diharapkan | Bukti implementasi | Status |
+| ID | Lokasi implementasi | Nama skenario aktual | Jenis | Ekspektasi |
 |---|---|---|---|---|
-| BE-VAL-01 | Normalisasi string dan input bukan string | Spasi dipangkas; input bukan string menjadi string kosong | `server/tests/auth.validation.test.js` | Test tersedia; Run #58 lulus |
-| BE-VAL-02 | Username terlalu pendek / mengandung karakter terlarang | Validasi menolak input | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-VAL-03 | Email tidak valid | Validasi menolak input | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-VAL-04 | Password kurang dari 8 atau lebih dari 72 karakter | Validasi menolak input | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-VAL-05 | Payload kosong/null | Validasi menolak input | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-AUTH-01 | Register dengan input tidak valid | HTTP 400; query database tidak dipanggil | `server/tests/auth.controller.test.js` | Test tersedia; Run #58 lulus |
-| BE-AUTH-02 | JWT secret belum dikonfigurasi | HTTP 500; user tidak disimpan | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-AUTH-03 | Register valid | Password di-hash dengan bcrypt; respons HTTP 201 dan token tersedia | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-AUTH-04 | Username/email duplikat | HTTP 409 | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-AUTH-05 | Login untuk akun yang tidak ditemukan | HTTP 401 | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-AUTH-06 | Request tanpa Bearer token | HTTP 401 dan middleware tidak melanjutkan request | File test yang sama | Test tersedia; Run #58 lulus |
-| BE-AUTH-07 | Token JWT valid dengan issuer yang sesuai | Middleware mengisi identitas dan memanggil next | File test yang sama | Test tersedia; Run #58 lulus |
+| BE-01 | server/tests/auth.validation.test.js | menghapus spasi di awal dan akhir | Positif | Sesuai assertion pada test aktual |
+| BE-02 | server/tests/auth.validation.test.js | menghasilkan string kosong untuk input bukan string | Positif | Sesuai assertion pada test aktual |
+| BE-03 | server/tests/auth.validation.test.js | menerima data valid dan menormalkan email | Positif | Sesuai assertion pada test aktual |
+| BE-04 | server/tests/auth.validation.test.js | menolak username kurang dari 3 karakter | Negatif | Sesuai assertion pada test aktual |
+| BE-05 | server/tests/auth.validation.test.js | menerima username tepat 3 karakter | Positif | Sesuai assertion pada test aktual |
+| BE-06 | server/tests/auth.validation.test.js | menerima username tepat 30 karakter | Positif | Sesuai assertion pada test aktual |
+| BE-07 | server/tests/auth.validation.test.js | menolak username lebih dari 30 karakter | Negatif | Sesuai assertion pada test aktual |
+| BE-08 | server/tests/auth.validation.test.js | menolak username dengan karakter terlarang | Negatif | Sesuai assertion pada test aktual |
+| BE-09 | server/tests/auth.validation.test.js | menolak email yang tidak valid | Negatif | Sesuai assertion pada test aktual |
+| BE-10 | server/tests/auth.validation.test.js | menolak password kurang dari 8 karakter | Negatif | Sesuai assertion pada test aktual |
+| BE-11 | server/tests/auth.validation.test.js | menerima password tepat 72 karakter | Positif | Sesuai assertion pada test aktual |
+| BE-12 | server/tests/auth.validation.test.js | menolak password lebih dari 72 karakter | Negatif | Sesuai assertion pada test aktual |
+| BE-13 | server/tests/auth.validation.test.js | menolak input kosong atau null | Negatif | Sesuai assertion pada test aktual |
 
-## Skenario yang belum tercakup penuh
+### Autentikasi dan otorisasi — 23 skenario
+File: [auth.controller.test.js](../server/tests/auth.controller.test.js)
 
-- Login dengan akun yang ditemukan tetapi password salah sudah ditolak HTTP 401 dalam controller test.
-- JWT kedaluwarsa dan tanda tangan tidak valid kini diuji terpisah; akses role yang tidak diizinkan diuji menghasilkan HTTP 403.
-- Pengujian endpoint end-to-end dengan PostgreSQL sungguhan belum dibuktikan oleh unit test yang memakai mock.
-- Browser/API integration test frontend masih manual.
-- Coverage backend yang tercatat pada Run #58 adalah hasil sebelum test inventaris dari PR #41 digabungkan; jangan gunakan angka coverage tersebut sebagai coverage versi terbaru.
-- Setelah sinkronisasi aturan username, suite CI Run #140 mencatat 14 test frontend dan 29 test backend lulus; coverage tetap perlu ditingkatkan dan diuji pada branch utama setelah PR audit direview.
+| ID | Lokasi implementasi | Nama skenario aktual | Jenis | Ekspektasi |
+|---|---|---|---|---|
+| BE-14 | server/tests/auth.controller.test.js | register menolak input tidak valid tanpa query database | Negatif | Sesuai assertion pada test aktual |
+| BE-15 | server/tests/auth.controller.test.js | register menolak secret yang belum dikonfigurasi sebelum menyimpan user | Negatif | Sesuai assertion pada test aktual |
+| BE-16 | server/tests/auth.controller.test.js | register menyimpan hash password dan mengembalikan token | Positif | Sesuai assertion pada test aktual |
+| BE-17 | server/tests/auth.controller.test.js | register mengembalikan 409 ketika username atau email sudah digunakan | Positif | Sesuai assertion pada test aktual |
+| BE-18 | server/tests/auth.controller.test.js | login menolak kredensial yang salah | Negatif | Sesuai assertion pada test aktual |
+| BE-19 | server/tests/auth.controller.test.js | middleware menolak request tanpa Bearer token | Negatif | Sesuai assertion pada test aktual |
+| BE-20 | server/tests/auth.controller.test.js | middleware menerima token valid | Positif | Sesuai assertion pada test aktual |
+| BE-21 | server/tests/auth.controller.test.js | middleware menolak JWT yang sudah kedaluwarsa | Negatif | Sesuai assertion pada test aktual |
+| BE-22 | server/tests/auth.controller.test.js | middleware menolak JWT dengan signature tidak valid | Negatif | Sesuai assertion pada test aktual |
+| BE-23 | server/tests/auth.controller.test.js | requireRole menolak user biasa ketika role admin diwajibkan | Negatif | Sesuai assertion pada test aktual |
+| BE-24 | server/tests/auth.controller.test.js | requireRole melanjutkan user dengan role yang diizinkan | Boundary / Positif | Sesuai assertion pada test aktual |
+| BE-25 | server/tests/auth.controller.test.js | login menolak password salah untuk akun yang ditemukan | Negatif | Sesuai assertion pada test aktual |
+| BE-26 | server/tests/auth.controller.test.js | login sukses menerbitkan JWT untuk password yang benar | Boundary / Positif | Sesuai assertion pada test aktual |
+| BE-27 | server/tests/auth.controller.test.js | login mengembalikan 500 ketika JWT secret hilang setelah kredensial valid | Positif | Sesuai assertion pada test aktual |
+| BE-28 | server/tests/auth.controller.test.js | login mengembalikan 500 ketika query database gagal | Negatif | Sesuai assertion pada test aktual |
+| BE-29 | server/tests/auth.controller.test.js | register mengembalikan 500 untuk kegagalan database non-duplikat | Negatif | Sesuai assertion pada test aktual |
+| BE-30 | server/tests/auth.controller.test.js | middleware mengembalikan 500 ketika JWT secret tidak dikonfigurasi | Positif | Sesuai assertion pada test aktual |
+| BE-31 | server/tests/auth.controller.test.js | middleware menolak skema Authorization selain Bearer | Negatif | Sesuai assertion pada test aktual |
+| BE-32 | server/tests/auth.controller.test.js | middleware menolak JWT dengan issuer yang salah | Negatif | Sesuai assertion pada test aktual |
+| BE-33 | server/tests/auth.controller.test.js | requireRole menolak request tanpa identitas terverifikasi | Negatif | Sesuai assertion pada test aktual |
+| BE-34 | server/tests/auth.controller.test.js | me mengembalikan profil pengguna yang ditemukan | Positif | Sesuai assertion pada test aktual |
+| BE-35 | server/tests/auth.controller.test.js | me mengembalikan 404 jika profil tidak ditemukan | Negatif | Sesuai assertion pada test aktual |
+| BE-36 | server/tests/auth.controller.test.js | me mengembalikan 500 jika query profil gagal | Negatif | Sesuai assertion pada test aktual |
 
-## Bukti CI aktual
+### Inventaris dan transaksi — 24 skenario
+File: [inventory.controller.test.js](../server/tests/inventory.controller.test.js)
 
-Run #58 pada PR #37 berstatus **success** (snapshot historis sebelum test inventaris dan boundary/security tambahan):
+| ID | Lokasi implementasi | Nama skenario aktual | Jenis | Ekspektasi |
+|---|---|---|---|---|
+| BE-37 | server/tests/inventory.controller.test.js | listProducts mengembalikan produk untuk cabang default | Positif | Sesuai assertion pada test aktual |
+| BE-38 | server/tests/inventory.controller.test.js | adjustStock menolak stok negatif sebelum membuka transaksi | Negatif | Sesuai assertion pada test aktual |
+| BE-39 | server/tests/inventory.controller.test.js | adjustStock menyimpan perubahan dan riwayat dalam satu transaksi | Positif | Sesuai assertion pada test aktual |
+| BE-40 | server/tests/inventory.controller.test.js | createSale menolak keranjang kosong | Negatif | Sesuai assertion pada test aktual |
+| BE-41 | server/tests/inventory.controller.test.js | createSale membatalkan transaksi ketika stok tidak cukup | Boundary / Positif | Sesuai assertion pada test aktual |
+| BE-42 | server/tests/inventory.controller.test.js | listProducts menolak branchId yang tidak valid | Negatif | Sesuai assertion pada test aktual |
+| BE-43 | server/tests/inventory.controller.test.js | listIngredients mengembalikan bahan baku untuk cabang yang diminta | Positif | Sesuai assertion pada test aktual |
+| BE-44 | server/tests/inventory.controller.test.js | listSales membatasi limit maksimum menjadi 100 | Positif | Sesuai assertion pada test aktual |
+| BE-45 | server/tests/inventory.controller.test.js | listBranches mengembalikan daftar cabang | Positif | Sesuai assertion pada test aktual |
+| BE-46 | server/tests/inventory.controller.test.js | branchSummary menolak ID cabang yang tidak valid | Negatif | Sesuai assertion pada test aktual |
+| BE-47 | server/tests/inventory.controller.test.js | branchSummary mengembalikan ringkasan cabang yang tersedia | Positif | Sesuai assertion pada test aktual |
+| BE-48 | server/tests/inventory.controller.test.js | listShifts mengembalikan daftar shift cabang | Positif | Sesuai assertion pada test aktual |
+| BE-49 | server/tests/inventory.controller.test.js | openShift membuat shift baru ketika belum ada shift aktif | Positif | Sesuai assertion pada test aktual |
+| BE-50 | server/tests/inventory.controller.test.js | openShift menolak shift baru jika masih ada shift aktif | Negatif | Sesuai assertion pada test aktual |
+| BE-51 | server/tests/inventory.controller.test.js | listStockMovements mengembalikan histori pergerakan stok | Positif | Sesuai assertion pada test aktual |
+| BE-52 | server/tests/inventory.controller.test.js | closeActiveShift menutup shift yang sedang aktif | Positif | Sesuai assertion pada test aktual |
+| BE-53 | server/tests/inventory.controller.test.js | closeActiveShift mengembalikan 409 jika tidak ada shift aktif | Positif | Sesuai assertion pada test aktual |
+| BE-54 | server/tests/inventory.controller.test.js | adjustStock mendukung perubahan stok bahan baku pecahan | Positif | Sesuai assertion pada test aktual |
+| BE-55 | server/tests/inventory.controller.test.js | adjustStock melakukan rollback dan memberi HTTP 500 ketika query gagal | Negatif | Sesuai assertion pada test aktual |
+| BE-56 | server/tests/inventory.controller.test.js | createSale menolak metode pembayaran yang tidak didukung | Negatif | Sesuai assertion pada test aktual |
+| BE-57 | server/tests/inventory.controller.test.js | createSale menolak productId duplikat sebelum transaksi dibuka | Negatif | Sesuai assertion pada test aktual |
+| BE-58 | server/tests/inventory.controller.test.js | createSale mengembalikan 409 dan rollback ketika tidak ada shift aktif | Negatif | Sesuai assertion pada test aktual |
+| BE-59 | server/tests/inventory.controller.test.js | createSale mengembalikan 404 dan rollback ketika produk tidak ditemukan | Negatif | Sesuai assertion pada test aktual |
+| BE-60 | server/tests/inventory.controller.test.js | createSale menyimpan penjualan dan mengurangi stok dalam satu transaksi | Positif | Sesuai assertion pada test aktual |
 
-- Frontend: 12 unit test lulus (0 gagal), lint dan production build berhasil.
-- Backend: 2 test suites dan 16 unit test lulus (0 gagal), lint dan syntax check berhasil.
-- Coverage backend saat itu: 66.25% statements, 69.44% branches, 66.66% functions, 66.25% lines.
-- Artifact coverage: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/41868598595/artifacts/13342254631
+## Cakupan boundary dan keamanan yang sudah ditambahkan
+- Username frontend dan backend menggunakan aturan yang sama: 3–30 karakter, karakter yang diizinkan huruf, angka, titik, underscore, dan hyphen.
+- Boundary username: 2 karakter ditolak; 3 karakter diterima; 30 karakter diterima; 31 karakter ditolak.
+- Boundary password registrasi backend: di bawah 8 ditolak; tepat 72 diterima; 73 ditolak.
+- JWT: token valid, kedaluwarsa, signature salah, issuer salah, header tanpa Bearer, dan secret hilang.
+- RBAC: role yang tidak sesuai ditolak dengan HTTP 403; role sesuai dapat melanjutkan.
+- Inventaris: input stok negatif, jumlah pecahan bahan baku, payment method tidak valid, productId duplikat, shift tidak tersedia, item tidak ada, stok tidak cukup, commit dan rollback transaksi.
+- Batas yang tersisa: seluruh unit test backend masih memakai mock pool/database; integrasi PostgreSQL nyata, constraint DB, dan konkurensi transaksi memerlukan integration test terpisah. Test frontend menguji fungsi validasi dan view-model, bukan browser end-to-end.
 
-Run tersebut mendahului PR #41, sehingga perlu run baru untuk memastikan pengujian backend inventaris yang ditambahkan setelahnya.
-
-## Perintah pengujian lokal
-
+## Perintah lokal — Windows PowerShell
 Frontend:
-
-```bash
+```powershell
 cd client
 npm ci
 npm run lint
@@ -73,29 +137,21 @@ npm run build
 ```
 
 Backend:
-
-```bash
+```powershell
 cd server
-npm install
+npm ci
 npm run lint
 npm run test:coverage
+Get-ChildItem src, tests -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }
 ```
 
-## Pelaporan hasil
+## Bukti CI dan coverage
+Run #149: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50940042357
+- Frontend: 14/14 test pass; ESLint dan production build sukses.
+- Backend: 3/3 suites dan 60/60 test pass; ESLint, `npm ci`, dan syntax check sukses.
+- Backend coverage untuk `src/controllers/**/*.js` dan `src/utils/**/*.js`: 87.85% statements, 84.66% branches, 92.59% functions, 87.75% lines.
+- Ambang Jest: 85% statements, 80% branches, 90% functions, dan 85% lines; semua terpenuhi.
+- Job `CI Required`: sukses. Bukti ini membuktikan gate workflow sukses; ruleset GitHub `main` masih perlu diaktifkan oleh admin untuk menjadi mandatory merge restriction.
 
-- Catat jumlah test lulus/gagal berdasarkan output aktual.
-- Lampirkan tautan run GitHub Actions atau artifact coverage pada Pull Request.
-- Tandai skenario sebagai lulus hanya setelah test benar-benar dijalankan.
-- Jangan menganggap mock database sebagai bukti koneksi PostgreSQL berhasil.
+Artifact coverage: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50940042357
 
-## Bukti verifikasi setelah audit T4
-
-Run #140 (push branch `chore/devops-ci-t4`) pada 22 Desember 2026:
-- Frontend: 14 test lulus, 0 gagal; ESLint dan production build berhasil.
-- Backend: 3 test suites, 29 test lulus, 0 gagal; ESLint dan syntax check berhasil.
-- Coverage backend: 49.79% statements, 58.89% branches, 51.85% functions, 49.79% lines.
-- Job `CI Required`: success.
-- Run: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50938673566
-- Commit: `0a4b6a15171f27549245c8762ea6da5c97e1a54a`
-
-Batas administrasi: ruleset `main` masih `disabled` dengan `required_status_checks` kosong pada saat pemeriksaan. Bukti ini membuktikan job gate lulus, bukan membuktikan GitHub sudah mengunci tombol merge.
