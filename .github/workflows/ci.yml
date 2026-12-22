@@ -82,17 +82,9 @@ jobs:
       # Temporary bootstrap: generate a lockfile on GitHub's runner and upload it,
       # so the exact dependency graph can be committed to the branch.
       - name: Generate server package lock
-        id: server-lock
-        run: |
-          if [ -f package-lock.json ]; then
-            echo "generated=false" >> "$GITHUB_OUTPUT"
-          else
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            echo "generated=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Upload server package lock bootstrap
-        if: steps.server-lock.outputs.generated == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: server-package-lock-bootstrap
@@ -132,7 +124,7 @@ jobs:
       # This one-time bootstrap commit is restricted to the T4 remediation branch.
       # It is removed from the workflow after the lockfile has been committed.
       - name: Commit generated server lockfile to remediation branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/t4-audit-remediation' && steps.server-lock.outputs.generated == 'true'
+        if: ${{ github.event_name == 'push' && github.ref_name == 'fix/t4-audit-remediation' }}
         working-directory: .
         run: |
           git config user.name "github-actions[bot]"
