@@ -51,7 +51,7 @@ Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual da
 | BE-0111 | `server/tests/auth.validation.test.js` | Password 73 karakter | Boundary / Negative | 73 huruf a | valid false | PASS |
 | BE-0112 | `server/tests/auth.validation.test.js` | Payload kosong/null | Negative | {} dan null | valid false | PASS |
 
-### B2. Autentikasi dan otorisasi — 23 skenario
+### B2. Autentikasi dan otorisasi — 23 skenario (BE-10–BE-16 adalah baseline audit; BE-26–BE-41 adalah skenario tambahan)
 
 | ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #156 |
 |---|---|---|---|---|---|---|
@@ -79,7 +79,7 @@ Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual da
 | BE-1421 | `server/tests/auth.controller.test.js` | Profil tidak ditemukan | Negative | sub 999; DB rows kosong | HTTP 404 | PASS |
 | BE-1422 | `server/tests/auth.controller.test.js` | Query profile gagal | Negative / Error | pool.query reject | HTTP 500 | PASS |
 
-### B3. Inventaris dan transaksi — 24 skenario
+### B3. Inventaris dan transaksi — 24 skenario (BE-17–BE-21 adalah baseline audit; BE-42–BE-60 adalah skenario tambahan)
 
 | ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #156 |
 |---|---|---|---|---|---|---|
