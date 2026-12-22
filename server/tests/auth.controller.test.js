@@ -10,6 +10,7 @@ const {
   register,
   login,
   authenticateToken,
+  requireRole,
 } = require("../src/controllers/auth.controller");
 const jwt = require("jsonwebtoken");
 
@@ -119,5 +120,62 @@ describe("auth controller", () => {
 
     expect(req.auth.sub).toBe("7");
     expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  test("middleware menolak JWT yang sudah kedaluwarsa", () => {
+    const token = jwt.sign(
+      { sub: "7", role: "user" },
+      process.env.JWT_SECRET,
+      { issuer: "softdev-api", expiresIn: -1 }
+    );
+    const req = { headers: { authorization: `Bearer ${token}` } };
+    const res = createResponse();
+    const next = jest.fn();
+
+    authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("middleware menolak JWT dengan signature tidak valid", () => {
+    const token = jwt.sign(
+      { sub: "7", role: "user" },
+      "wrong-secret-that-is-long-enough-for-test",
+      { issuer: "softdev-api" }
+    );
+    const req = { headers: { authorization: `Bearer ${token}` } };
+    const res = createResponse();
+    const next = jest.fn();
+
+    authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("requireRole menolak user biasa ketika role admin diwajibkan", () => {
+    const middleware = requireRole("admin");
+    const req = { auth: { sub: "7", role: "user" } };
+    const res = createResponse();
+    const next = jest.fn();
+
+    middleware(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith({ message: "Akses ditolak." });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("requireRole melanjutkan user dengan role yang diizinkan", () => {
+    const middleware = requireRole("admin");
+    const req = { auth: { sub: "7", role: "admin" } };
+    const res = createResponse();
+    const next = jest.fn();
+
+    middleware(req, res, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(res.status).not.toHaveBeenCalled();
   });
 });
