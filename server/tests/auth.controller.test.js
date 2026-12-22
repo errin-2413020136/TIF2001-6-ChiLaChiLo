@@ -11,6 +11,7 @@ const {
   login,
   authenticateToken,
   requireRole,
+  me,
 } = require("../src/controllers/auth.controller");
 const jwt = require("jsonwebtoken");
 
@@ -178,4 +179,182 @@ describe("auth controller", () => {
     expect(next).toHaveBeenCalledTimes(1);
     expect(res.status).not.toHaveBeenCalled();
   });
+
+  test("login menolak password salah untuk akun yang ditemukan", async () => {
+    pool.query.mockResolvedValue({
+      rows: [{ id: 7, username: "student_01", email: "student@example.com", password_hash: "stored-hash" }],
+    });
+    bcrypt.compare.mockResolvedValue(false);
+    const res = createResponse();
+
+    await login({ body: { identifier: "student@example.com", password: "wrong-password" } }, res);
+
+    expect(bcrypt.compare).toHaveBeenCalledWith("wrong-password", "stored-hash");
+    expect(res.status).toHaveBeenCalledWith(401);
+  });
+
+  test("login sukses menerbitkan JWT untuk password yang benar", async () => {
+    pool.query.mockResolvedValue({
+      rows: [{
+        id: 7,
+        username: "student_01",
+        email: "student@example.com",
+        password_hash: "stored-hash",
+        role: "user",
+      }],
+    });
+    bcrypt.compare.mockResolvedValue(true);
+    const res = createResponse();
+
+    await login({ body: { identifier: "student@example.com", password: "password-kuat" } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json.mock.calls[0][0].token).toBeTruthy();
+  });
+
+  test("login mengembalikan 500 ketika JWT secret hilang setelah kredensial valid", async () => {
+    pool.query.mockResolvedValue({
+      rows: [{
+        id: 7,
+        username: "student_01",
+        email: "student@example.com",
+        password_hash: "stored-hash",
+        role: "user",
+      }],
+    });
+    bcrypt.compare.mockResolvedValue(true);
+    delete process.env.JWT_SECRET;
+    const res = createResponse();
+    const originalError = console.error;
+    console.error = jest.fn();
+
+    try {
+      await login({ body: { identifier: "student@example.com", password: "password-kuat" } }, res);
+    } finally {
+      console.error = originalError;
+    }
+
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
+
+  test("login mengembalikan 500 ketika query database gagal", async () => {
+    pool.query.mockRejectedValue(new Error("database unavailable"));
+    const res = createResponse();
+    const originalError = console.error;
+    console.error = jest.fn();
+
+    try {
+      await login({ body: { identifier: "student@example.com", password: "password-kuat" } }, res);
+    } finally {
+      console.error = originalError;
+    }
+
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
+
+  test("register mengembalikan 500 untuk kegagalan database non-duplikat", async () => {
+    pool.query.mockRejectedValue(new Error("database unavailable"));
+    const res = createResponse();
+    const originalError = console.error;
+    console.error = jest.fn();
+
+    try {
+      await register({
+        body: { username: "student_01", email: "student@example.com", password: "password-kuat" },
+      }, res);
+    } finally {
+      console.error = originalError;
+    }
+
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
+
+  test("middleware mengembalikan 500 ketika JWT secret tidak dikonfigurasi", () => {
+    delete process.env.JWT_SECRET;
+    const req = { headers: { authorization: "Bearer some-token" } };
+    const res = createResponse();
+    const next = jest.fn();
+
+    authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("middleware menolak skema Authorization selain Bearer", () => {
+    const req = { headers: { authorization: "Basic abc123" } };
+    const res = createResponse();
+    const next = jest.fn();
+
+    authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("middleware menolak JWT dengan issuer yang salah", () => {
+    const token = jwt.sign(
+      { sub: "7", role: "user" },
+      process.env.JWT_SECRET,
+      { issuer: "another-api" }
+    );
+    const req = { headers: { authorization: `Bearer ${token}` } };
+    const res = createResponse();
+    const next = jest.fn();
+
+    authenticateToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("requireRole menolak request tanpa identitas terverifikasi", () => {
+    const middleware = requireRole("admin");
+    const req = { auth: undefined };
+    const res = createResponse();
+    const next = jest.fn();
+
+    middleware(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("me mengembalikan profil pengguna yang ditemukan", async () => {
+    pool.query.mockResolvedValue({
+      rows: [{ id: 7, username: "student_01", email: "student@example.com", role: "user" }],
+    });
+    const res = createResponse();
+
+    await me({ auth: { sub: "7" } }, res);
+
+    expect(pool.query).toHaveBeenCalledWith(expect.stringContaining("WHERE id = $1"), ["7"]);
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json.mock.calls[0][0].user.id).toBe(7);
+  });
+
+  test("me mengembalikan 404 jika profil tidak ditemukan", async () => {
+    pool.query.mockResolvedValue({ rows: [] });
+    const res = createResponse();
+
+    await me({ auth: { sub: "999" } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  test("me mengembalikan 500 jika query profil gagal", async () => {
+    pool.query.mockRejectedValue(new Error("database unavailable"));
+    const res = createResponse();
+    const originalError = console.error;
+    console.error = jest.fn();
+
+    try {
+      await me({ auth: { sub: "7" } }, res);
+    } finally {
+      console.error = originalError;
+    }
+
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
+
 });
