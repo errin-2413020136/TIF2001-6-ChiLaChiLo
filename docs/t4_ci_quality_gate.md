@@ -1,138 +1,370 @@
-# Tugas 4 - Otomasi Unit Testing dan GitHub Actions CI
+# T41 — Dokumen Mandiri Tugas 4
+## Otomasi Unit Testing dan GitHub Actions Continuous Integration (CI)
 
-## Identitas
-- Mahasiswa: Errin Shafa' Otsama
-- NPM: 2413020136
-- Mata kuliah: Software Development (TIF2001)
-- Kelompok / proyek: Kelompok 6 - ChiLa-Chillo
-- Peran: Mhs 3 - DevOps & QA Specialist
-- Platform: Web React, backend Node.js / Express
-- Repository: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo
-- Branch T4: `chore/devops-ci-t4`
-- Issue T4: #58
+**Universitas Nusantara PGRI Kediri — Program Studi S1 Teknik Informatika — TIF2001**
 
-## 1. Tujuan dan ruang lingkup peran
-Peran DevOps & QA memastikan setiap Pull Request menuju `main` menjalankan pemeriksaan kualitas client dan server secara otomatis. CI menjalankan linter, unit test, pemeriksaan sintaks JavaScript, dan build produksi client. Job gabungan `CI Required` menjadi kandidat required status check untuk ruleset `main`.
+| Identitas | Keterangan |
+|---|---|
+| Nama Mahasiswa | Errin Shafa' Otsama |
+| NPM | 2413020136 |
+| Kelompok / Aplikasi | Kelompok 6 — ChiLa-Chillo |
+| Peran | Mhs 3 — DevOps & QA Specialist |
+| Platform | Web React + Node.js / Express |
+| Branch revisi audit | `fix/t4-audit-remediation` |
+| Repository | https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo |
+| Issue audit | #58 |
+| CI final | Run #149 — https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50940042357 |
 
-Pekerjaan ini memanfaatkan test yang memang sudah ada pada folder client dan server. Tugas DevOps pada T4 adalah mengintegrasikan runner tersebut ke pipeline, membuat hasilnya dapat ditelusuri, serta memastikan satu job gate gagal ketika salah satu pemeriksaan utama gagal.
+## Ringkasan Eksekutif
 
-## 2. Peta test suite yang tersedia
+Dokumen ini merevisi T41 setelah Laporan Audit T42 memberi nilai 668/1000 (Cukup/Perlu Revisi). Perbaikan difokuskan pada konsistensi username, boundary test, uji JWT/RBAC, cakupan coverage dan threshold, lockfile backend, npm ci, action pinning SHA, timeout, concurrency, kelengkapan kode dan sitasi.
 
-### Frontend
-Runner: Node.js built-in test runner (`node --test` melalui `npm test`).
-File: `client/src/utils/authValidation.test.js`.
-Jumlah: 12 test.
+Run #149 menunjukkan 14/14 test frontend dan 60/60 test backend lulus; ketiga job CI sukses. Hasil ini berlaku pada branch audit, bukan bukti bahwa ruleset `main` sudah aktif atau bahwa merge-blocking telah diuji.
 
-| ID | Skenario | Jenis | Hasil yang diharapkan |
-|---|---|---|---|
-| FE-01 | Registrasi dengan data valid | Positive | Tidak ada pesan validasi |
-| FE-02 | Email tidak valid | Negative | Validasi menolak email |
-| FE-03 | Password kurang dari 8 karakter | Boundary / Negative | Validasi menolak password |
-| FE-04 | Konfirmasi password berbeda | Negative | Validasi menolak konfirmasi |
-| FE-05 | Username kosong / hanya spasi | Boundary / Negative | Validasi menolak username |
-| FE-06 | Login dengan email dan password valid | Positive | Tidak ada pesan validasi |
-| FE-07 | Login dengan email berformat salah | Negative | Validasi menolak email |
-| FE-08 | Email dengan spasi tepi | Boundary | Spasi dibersihkan sebelum validasi |
-| FE-09 | Password tepat 8 karakter | Boundary / Positive | Input diterima |
-| FE-10 | Copy halaman Login | Positive | View model mengembalikan copy login yang benar |
-| FE-11 | Copy halaman Register | Positive | View model mengembalikan copy register yang benar |
-| FE-12 | Label tombol submit idle/loading | Boundary | Label sesuai mode dan status loading |
+## 1. Hasil Audit T42 dan Tindak Lanjut
 
-### Backend
-Runner: Jest (`npm run test:coverage`).
-Jumlah: 21 test pada tiga file.
+| Temuan Audit T42 | Tindakan Revisi | Bukti |
+|---|---|---|
+| Username frontend minimal 2, backend minimal 3 | Menyamakan frontend dan backend ke 3–30 karakter | `client/src/utils/authValidation.js`, `server/src/utils/auth.validation.js` |
+| Boundary username/password belum simetris | Menambah test username 2/3/30/31 dan password 7/72/73 | `client/src/utils/authValidation.test.js`, `server/tests/auth.validation.test.js` |
+| JWT expired/invalid, issuer salah dan HTTP 403 belum diuji | Menambah test expired, signature salah, issuer salah, Bearer salah dan RBAC 403 | `server/tests/auth.controller.test.js` |
+| Test controller inventaris belum cukup | Menambah skenario produk, bahan, cabang, shift, stok, penjualan, rollback dan error | `server/tests/inventory.controller.test.js` |
+| Coverage tidak memiliki threshold | Menetapkan Jest coverage threshold 85/80/90/85 | `server/jest.config.cjs` |
+| Backend belum memiliki lockfile | Menghasilkan dan menyimpan `server/package-lock.json`; workflow memakai `npm ci` | `server/package-lock.json` |
+| Workflow kurang hardening | Pin SHA, least privilege, timeout, concurrency dan trigger PR tanpa path filter | `.github/workflows/ci.yml` |
+| YAML dan test aktual tidak ditampilkan | Menyertakan YAML utuh dan assertion test aktual pada Bagian 4–5 | Dokumen ini |
+| Sitasi akademik tidak ada | Menambahkan sitasi dalam teks [1]–[7] dan tanggal akses | Bagian 7–8 |
+| Ruleset belum aktif | Melaporkan status dengan jujur; aktivasi memerlukan admin | Bagian 6 |
 
-| ID | File | Test yang diuji | Jenis | Hasil yang diharapkan |
-|---|---|---|---|---|
-| BE-01 | `auth.validation.test.js` | Menghapus spasi di awal dan akhir | Boundary | Nilai dinormalisasi |
-| BE-02 | `auth.validation.test.js` | Input bukan string menghasilkan string kosong | Negative | Tidak terjadi error tipe |
-| BE-03 | `auth.validation.test.js` | Data valid dan email dinormalisasi | Positive | Data diterima |
-| BE-04 | `auth.validation.test.js` | Username kurang dari 3 karakter | Boundary / Negative | Validasi menolak |
-| BE-05 | `auth.validation.test.js` | Username mengandung karakter terlarang | Negative | Validasi menolak |
-| BE-06 | `auth.validation.test.js` | Email tidak valid | Negative | Validasi menolak |
-| BE-07 | `auth.validation.test.js` | Password kurang dari 8 karakter | Boundary / Negative | Validasi menolak |
-| BE-08 | `auth.validation.test.js` | Password lebih dari 72 karakter | Boundary / Negative | Validasi menolak |
-| BE-09 | `auth.validation.test.js` | Input kosong atau null | Negative | Validasi menolak |
-| BE-10 | `auth.controller.test.js` | Register dengan input tidak valid tanpa query database | Negative | HTTP 400; database tidak dipanggil |
-| BE-11 | `auth.controller.test.js` | Register ketika JWT secret belum dikonfigurasi | Negative | HTTP 500; user tidak disimpan |
-| BE-12 | `auth.controller.test.js` | Register valid menyimpan hash password dan token | Positive | HTTP 201; password tersimpan sebagai hash |
-| BE-13 | `auth.controller.test.js` | Username/email duplikat | Negative | HTTP 409 |
-| BE-14 | `auth.controller.test.js` | Login dengan kredensial yang salah | Negative | HTTP 401 |
-| BE-15 | `auth.controller.test.js` | Request tanpa Bearer token | Negative | HTTP 401; middleware menolak |
-| BE-16 | `auth.controller.test.js` | Middleware menerima token valid | Positive | Identitas diverifikasi dan `next()` dipanggil |
-| BE-17 | `inventory.controller.test.js` | List produk dari cabang default | Positive | HTTP 200; daftar item dikembalikan |
-| BE-18 | `inventory.controller.test.js` | Penyesuaian stok negatif | Boundary / Negative | HTTP 400 sebelum transaksi dibuka |
-| BE-19 | `inventory.controller.test.js` | Penyesuaian stok valid menyimpan movement dalam satu transaksi | Positive | Transaksi commit dan riwayat tercatat |
-| BE-20 | `inventory.controller.test.js` | Keranjang penjualan kosong | Negative | HTTP 400 sebelum transaksi dibuka |
-| BE-21 | `inventory.controller.test.js` | Stok tidak cukup pada penjualan | Negative | Transaksi rollback dan HTTP 409 |
+## 2. Matriks Pengujian
 
-## 3. Konfigurasi workflow
+Matriks lengkap 74 skenario, berisi ID, lokasi file, nama test aktual, klasifikasi dan ekspektasi, disimpan di [docs/test_matrix.md](../docs/test_matrix.md).
 
-File: `.github/workflows/ci.yml`.
+| Lapisan | File test | Skenario | Runner |
+|---|---|---:|---|
+| Frontend | `client/src/utils/authValidation.test.js` | 14 | Node.js built-in test runner |
+| Backend validasi | `server/tests/auth.validation.test.js` | 13 | Jest |
+| Backend autentikasi/RBAC | `server/tests/auth.controller.test.js` | 23 | Jest |
+| Backend inventaris | `server/tests/inventory.controller.test.js` | 24 | Jest |
+| **Total** | **4 file** | **74** | **Node test + Jest** |
 
-### Trigger
-- `pull_request` ke branch `main` tanpa `paths` filter. Ini disengaja agar setiap PR memunculkan checks yang sama walaupun hanya mengubah dokumentasi.
-- `push` ke `main`, `feat/**`, `fix/**`, dan `chore/**` untuk perubahan pada source, docs, atau workflow.
-- `workflow_dispatch` untuk eksekusi manual.
+Pengujian mencakup positive, negative dan boundary cases. Unit test backend masih menggunakan mock database; karena itu hasilnya tidak diklaim sebagai integration test PostgreSQL end-to-end.
 
-### Job client
-1. Checkout repository.
-2. Setup Node.js 22 dengan npm dependency cache berdasarkan `client/package-lock.json`.
-3. `npm ci`.
-4. `npm run lint`.
-5. `npm test` (Node.js built-in test runner).
-6. `npm run build`.
+## 3. Konsistensi Validasi Input dan Boundary
 
-### Job server
-1. Checkout repository.
-2. Setup Node.js 22.
-3. Cache direktori unduhan npm berdasarkan hash `server/package.json`.
-4. `npm install --no-audit --no-fund`.
-5. `npm run lint`.
-6. `npm run test:coverage` (Jest).
-7. `node --check` untuk seluruh file JavaScript dalam `src/` dan `tests/`.
-8. Unggah laporan coverage sebagai artifact `backend-coverage` jika tersedia.
+Frontend dan backend menerima username 3–30 karakter yang hanya memuat huruf, angka, titik, underscore atau hyphen. Username 2 karakter ditolak; 3 dan 30 karakter diterima; 31 karakter ditolak. Password registrasi backend harus 8–72 karakter; 7 dan 73 karakter ditolak, 72 diterima.
 
-Batasan dependency: folder server saat ini belum memiliki `package-lock.json`. Karena itu CI masih memakai `npm install`, bukan `npm ci`. Cache npm membantu mempercepat download namun tidak membuat resolusi dependensi backend deterministik. Backend owner perlu menambahkan dan mengelola lockfile pada perubahan backend terpisah.
+Kasus JWT meliputi token valid, expired, signature invalid, issuer salah, header tanpa Bearer dan secret yang hilang. RBAC menguji role yang tidak diizinkan (HTTP 403) dan role yang diizinkan. Ini menutup celah yang ditunjuk audit T42 pada halaman 3–6.
 
-### Gate
-Job `CI Required` memakai `needs: [client-checks, server-checks]` dan `if: always()`. Job ini hanya sukses bila kedua job utama berstatus `success`. Pilih nama check **CI Required** pada ruleset `main`.
+## 4. Konfigurasi GitHub Actions
 
-## 4. Perbaikan temuan lint untuk mengaktifkan test suite
-Run #107 sampai #114 sebelumnya menunjukkan 13 error ESLint pada `server/src/controllers/inventory.controller.js` dan `server/tests/inventory.controller.test.js`. Temuan itu disebabkan aturan `curly: ["error", "all"]`: beberapa `if` dan satu `for` ditulis tanpa blok. Perubahan T4 menambahkan kurung kurawal pada statement tersebut saja; ekspresi kondisi, query, nilai, response, dan alur transaksi tidak diubah.
+Setiap Pull Request menuju `main` memicu workflow tanpa `paths` filter agar check tidak terlewat. Trigger push mencakup main, feat, fix, chore, test, refactor dan docs. Workflow memakai permission minimal `contents: read`; job berjalan pada Ubuntu 24.04 / Node 22, memiliki timeout dan concurrency, dan setiap action pihak ketiga dipin menggunakan commit SHA [1][2].
 
-Tujuannya bukan melonggarkan lint, melainkan membuat standar lint yang sudah disepakati benar-benar dipatuhi sehingga unit test dapat dieksekusi setelah lint berhasil.
+Client: `npm ci`, ESLint, `npm test` (Node.js Test Runner), dan `npm run build` [4][5][6]. Server: `npm ci --no-audit --no-fund`, ESLint, Jest dengan coverage, dan `node --check`. Cache server berdasarkan `server/package-lock.json`. `CI Required` memakai `needs` dan `if: always()`; job gagal bila salah satu job utama tidak sukses.
 
-## 5. Pembuktian CI dan Quality Gate
+### Isi utuh `.github/workflows/ci.yml`
 
-Bukti historis:
-- Run #58 (4 November 2026): success pada snapshot sebelum penambahan test inventaris. Client 12 test; server 16 test; coverage saat itu 66.25% statements, 69.44% branches, 66.66% functions, 66.25% lines.
-- Run #107-#114 (Desember 2026): client checks berhasil, tetapi backend lint gagal pada 13 temuan `curly`; gate `CI Required` gagal. Temuan format tersebut telah diperbaiki di branch T4 dengan menambahkan braces saja, tanpa mengubah logika bisnis.
+```yaml
+name: Web CI
 
-Bukti T4 terbaru:
-- Issue T4: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/issues/58
-- PR T4: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/pull/59
-- Run #118 (push branch T4): https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50284220027 - success.
-- Run #123 (Pull Request #59): https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50284601133 - success.
-- Client Run #123: 12 test lulus, 0 gagal; ESLint dan production build berhasil.
-- Backend Run #123: 3 test suites dan 21 test lulus, 0 gagal; ESLint dan syntax check berhasil; artifact coverage berhasil diunggah (ID 17219244744).
-- Backend coverage Run #123: 47.77% statements, 56.44% branches, 44.44% functions, 47.75% lines. Coverage ini lebih rendah dari snapshot Run #58 karena suite backend kini mencakup test inventaris; angka coverage bukan bukti bahwa seluruh cabang logika sudah diuji.
-- Job `CI Required`: success; log menyatakan seluruh required jobs sukses.
-- Screenshot lokal belum tersedia dari sesi ini. Jalankan perintah pada Bagian 6 di komputer lokal dan lampirkan tangkapan terminal asli bila pengajar meminta screenshot lokal.
+on:
+  # Every PR targeting main must run checks. Do not add a paths filter here:
+  # a skipped required workflow can leave the merge gate pending.
+  pull_request:
+    branches:
+      - main
 
-### Status ruleset saat audit
-Ruleset `main` (ID `23519957`) ditemukan, tetapi:
-- `enforcement = disabled`
-- `required_status_checks = []`
-- aturan PR minimal satu approval sudah tersimpan, tetapi belum efektif karena enforcement disabled.
+  # Branch push checks are useful feedback, but the PR trigger above is the merge gate.
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "chore/**"
+      - "test/**"
+      - "refactor/**"
+      - "docs/**"
+    paths:
+      - "client/**"
+      - "server/**"
+      - "docs/**"
+      - ".github/workflows/ci.yml"
 
-Dengan status tersebut, CI job sudah tersedia tetapi belum terbukti sebagai mandatory merge check. Pengaturan ini tidak dapat diaktifkan melalui perubahan YAML atau PR saja; pemilik/admin repository harus mengaktifkan ruleset melalui GitHub Settings. Sampai screenshot pengaturan aktif dan uji PR gagal tertahan tersedia, jangan menulis bahwa merge telah benar-benar dikunci oleh branch protection.
+  workflow_dispatch:
 
-## 6. Perintah verifikasi lokal
+permissions:
+  contents: read
 
-Windows PowerShell:
+concurrency:
+  group: web-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
-Client:
+jobs:
+  client-checks:
+    name: Client lint, tests, and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install client dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run frontend unit tests
+        run: npm test
+
+      - name: Build production client
+        run: npm run build
+
+  server-checks:
+    name: Server lint, tests, and syntax check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+
+      - name: Cache server npm downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-server-npm-${{ hashFiles('server/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-server-npm-
+
+      - name: Install server dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run backend unit tests with coverage
+        run: npm run test:coverage
+
+      - name: Check JavaScript syntax
+        run: find src tests -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+      - name: Upload backend coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: backend-coverage
+          path: server/coverage/
+          if-no-files-found: warn
+          retention-days: 7
+ 
+
+  ci-required:
+    name: CI Required
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs:
+      - client-checks
+      - server-checks
+    if: always()
+    steps:
+      - name: Verify all required jobs
+        env:
+          CLIENT_RESULT: ${{ needs.client-checks.result }}
+          SERVER_RESULT: ${{ needs.server-checks.result }}
+        run: |
+          echo "Client checks: ${CLIENT_RESULT}"
+          echo "Server checks: ${SERVER_RESULT}"
+
+          if [ "${CLIENT_RESULT}" != "success" ] || [ "${SERVER_RESULT}" != "success" ]; then
+            echo "Required checks did not all succeed."
+            exit 1
+          fi
+
+          echo "All required checks succeeded."
+```
+
+## 5. Bukti Implementasi Unit Test
+
+Cuplikan berikut merupakan assertion aktual dari file test, bukan pseudocode. Tautan langsung: [frontend test](../client/src/utils/authValidation.test.js), [auth controller test](../server/tests/auth.controller.test.js), [auth validation test](../server/tests/auth.validation.test.js), [inventory controller test](../server/tests/inventory.controller.test.js).
+
+### FE-05 — username dua karakter ditolak
+```javascript
+test('rejects usernames shorter than three characters', () => {
+  assert.match(
+    getAuthValidationError({ ...validRegister, username: 'ab' }),
+    /Username/i,
+  )
+})
+```
+
+### BE-12 — registrasi valid menyimpan hash bcrypt dan JWT
+```javascript
+test("register menyimpan hash password dan mengembalikan token", async () => {
+  pool.query.mockResolvedValue({
+    rows: [{ id: 7, username: "student_01", email: "student@example.com", role: "user" }],
+  });
+  const req = { body: { username: "student_01", email: "STUDENT@example.com", password: "password-kuat" } };
+  const res = createResponse();
+
+  await register(req, res);
+
+  expect(bcrypt.hash).toHaveBeenCalledWith("password-kuat", 12);
+  expect(pool.query).toHaveBeenCalledWith(
+    expect.stringContaining("INSERT INTO users"),
+    ["student_01", "student@example.com", "hashed-password"]
+  );
+  expect(res.status).toHaveBeenCalledWith(201);
+  expect(res.json.mock.calls[0][0].token).toBeTruthy();
+});
+```
+
+### BE-16 — JWT valid diverifikasi
+```javascript
+test("middleware menerima token valid", () => {
+  const token = jwt.sign({ sub: "7", role: "user" }, process.env.JWT_SECRET, { issuer: "softdev-api" });
+  const req = { headers: { authorization: `Bearer ${token}` } };
+  const res = createResponse();
+  const next = jest.fn();
+
+  authenticateToken(req, res, next);
+
+  expect(req.auth.sub).toBe("7");
+  expect(next).toHaveBeenCalledTimes(1);
+});
+```
+
+### BE-21 — transaksi rollback saat stok tidak cukup
+```javascript
+test("createSale membatalkan transaksi ketika stok tidak cukup", async () => {
+  pool.query.mockResolvedValueOnce({ rows: [{ id: 1 }] });
+  const client = transactionClient([
+    {}, { rows: [{ id: 5 }] },
+    { rows: [{ id: 10, name: "Large", price: "20000", stock: 1 }] },
+    {},
+  ]);
+  pool.connect.mockResolvedValue(client);
+  const res = response();
+
+  await inventory.createSale({
+    body: { items: [{ productId: 10, quantity: 2 }], paymentMethod: "cash" },
+    auth: { sub: "1" },
+  }, res);
+
+  expect(client.query).toHaveBeenLastCalledWith("ROLLBACK");
+  expect(client.release).toHaveBeenCalled();
+  expect(res.status).toHaveBeenCalledWith(409);
+});
+```
+
+### JWT expired dan otorisasi HTTP 403
+```javascript
+test("middleware menolak JWT yang sudah kedaluwarsa", () => {
+  const token = jwt.sign(
+    { sub: "7", role: "user" },
+    process.env.JWT_SECRET,
+    { issuer: "softdev-api", expiresIn: -1 }
+  );
+  const req = { headers: { authorization: `Bearer ${token}` } };
+  const res = createResponse();
+  const next = jest.fn();
+
+  authenticateToken(req, res, next);
+
+  expect(res.status).toHaveBeenCalledWith(401);
+  expect(next).not.toHaveBeenCalled();
+});
+
+test("requireRole menolak user biasa ketika role admin diwajibkan", () => {
+  const middleware = requireRole("admin");
+  const req = { auth: { sub: "7", role: "user" } };
+  const res = createResponse();
+  const next = jest.fn();
+
+  middleware(req, res, next);
+
+  expect(res.status).toHaveBeenCalledWith(403);
+  expect(res.json).toHaveBeenCalledWith({ message: "Akses ditolak." });
+  expect(next).not.toHaveBeenCalled();
+});
+```
+
+### Threshold coverage Jest
+Coverage dihitung untuk controller dan utility logika (`src/controllers/**/*.js`, `src/utils/**/*.js`), bukan seluruh berkas backend. Ambang ini harus dibaca sesuai scope tersebut [3].
+
+```javascript
+module.exports = {
+  collectCoverageFrom: [
+    "src/controllers/**/*.js",
+    "src/utils/**/*.js",
+  ],
+  coverageDirectory: "coverage",
+  coverageReporters: ["text", "lcov", "clover", "json-summary"],
+  coverageThreshold: {
+    global: {
+      statements: 85,
+      branches: 80,
+      functions: 90,
+      lines: 85,
+    },
+  },
+};
+```
+
+## 6. Bukti Eksekusi dan Status Quality Gate
+
+### Run #149 — workflow final setelah lockfile committed
+
+Tautan: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50940042357
+
+| Job | Hasil | Rincian |
+|---|---|---|
+| Client lint, tests, and build | SUCCESS | ESLint lulus; 14 test lulus, 0 gagal; Vite production build sukses |
+| Server lint, tests, and syntax check | SUCCESS | ESLint lulus; `npm ci`; 3 test suites; 60 test lulus, 0 gagal; syntax check lulus |
+| CI Required | SUCCESS | Kedua job utama sukses; log menyatakan seluruh required jobs sukses |
+
+Coverage backend pada Run #149:
+
+| Metrik | Capaian | Ambang Jest |
+|---|---:|---:|
+| Statements | 87.85% | 85% |
+| Branches | 84.66% | 80% |
+| Functions | 92.59% | 90% |
+| Lines | 87.75% | 85% |
+
+Artifact coverage: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50940042357/artifacts/17497576269
+
+### Status ruleset `main` — masih memerlukan admin
+
+Pemeriksaan ruleset pada 22 Desember 2026 menemukan ruleset `main` ID `23519957` dengan `enforcement = disabled` dan `required_status_checks = []`. Artinya workflow job `CI Required` sudah sukses, tetapi GitHub belum memberlakukannya sebagai mandatory status check. Pemilik/admin repository harus mengaktifkan ruleset, menambahkan `CI Required` ke daftar required checks, lalu menjalankan PR percobaan yang sengaja gagal dan menunjukkan merge terblokir [7].
+
+Koneksi GitHub yang tersedia saat penyusunan dokumen ini hanya menyediakan pembacaan ruleset, tidak menampilkan fungsi perubahan enforcement. Saya tidak menyatakan aktivasi selesai dan tidak mengklaim telah membuktikan tombol merge terkunci.
+
+### Screenshot dan batas bukti
+
+Log CI asli tersedia pada tautan Run #149 beserta ringkasan job dan artifact. Namun tangkapan layar PowerShell dari komputer lokal mahasiswa tidak tersedia untuk saya ambil, dan screenshot UI Ruleset/merge-blocking belum ada karena ruleset belum aktif. Bukti ini harus ditambahkan dari komputer mahasiswa dan akun pemilik/admin repository sendiri; tidak ada screenshot buatan yang diklaim sebagai bukti autentik.
+
+### Perintah lokal — Windows PowerShell
+
+Frontend:
+
 ```powershell
 cd client
 npm ci
@@ -142,21 +374,37 @@ npm run build
 ```
 
 Backend:
+
 ```powershell
 cd server
-npm install
+npm ci
 npm run lint
 npm run test:coverage
 Get-ChildItem src, tests -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }
 ```
 
-## 7. Referensi
-- GitHub Actions workflow syntax: https://docs.github.com/actions/writing-workflows/workflow-syntax-for-github-actions
-- GitHub Actions caching dependencies: https://docs.github.com/actions/using-workflows/caching-dependencies-to-speed-up-workflows
-- actions/checkout releases: https://github.com/actions/checkout/releases
-- actions/setup-node releases: https://github.com/actions/setup-node/releases
-- actions/cache documentation: https://github.com/actions/cache
-- actions/upload-artifact releases: https://github.com/actions/upload-artifact/releases
-- Node.js test runner: https://nodejs.org/api/test.html
-- Jest documentation: https://jestjs.io/docs/getting-started
-- GitHub protected branches and rulesets: https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository
+## 7. Analisis Keterbatasan yang Masih Terbuka
+
+1. Unit test backend memakai mock database; PostgreSQL integration, schema constraint, SQL runtime, dan transaksi konkuren belum dibuktikan dengan database nyata.
+2. Coverage threshold hanya diterapkan pada controller dan utility logika. Route wiring, konfigurasi database dan entry point tidak masuk penghitungan ini.
+3. Ruleset `main` masih disabled; mandatory status check dan bukti merge-blocking perlu aktivasi serta verifikasi manual oleh admin.
+4. Screenshot lokal PowerShell dan screenshot UI GitHub Checks/Ruleset perlu ditambahkan mahasiswa/pemilik repository.
+5. T42 ini adalah dokumen pendamping koreksi audit internal, bukan hasil model Gemini. Untuk keluaran resmi sesuai instruksi dosen, upload PDF T41 revisi ke Gemini Model Hydrogen dan jalankan prompt T42 dari PENUGASAN.pdf.
+
+## 8. Daftar Pustaka
+
+Sitasi [1]–[7] pada teks mengacu ke sumber berikut. Tanggal akses seluruh sumber: 22 Desember 2026.
+
+[1] GitHub, “Workflow syntax for GitHub Actions,” dokumentasi resmi. https://docs.github.com/actions/writing-workflows/workflow-syntax-for-github-actions (diakses 22 Desember 2026).
+
+[2] GitHub, “Caching dependencies to speed up workflows,” dokumentasi resmi. https://docs.github.com/actions/using-workflows/caching-dependencies-to-speed-up-workflows (diakses 22 Desember 2026).
+
+[3] Jest, “Getting Started” dan “Configuration — coverageThreshold.” https://jestjs.io/docs/getting-started dan https://jestjs.io/docs/configuration#coveragethreshold-object (diakses 22 Desember 2026).
+
+[4] OpenJS Foundation, “Node.js Test Runner.” https://nodejs.org/api/test.html (diakses 22 Desember 2026).
+
+[5] ESLint, “Configure Rules.” https://eslint.org/docs/latest/use/configure/rules (diakses 22 Desember 2026).
+
+[6] Vite, “Building for Production.” https://vite.dev/guide/build (diakses 22 Desember 2026).
+
+[7] GitHub, “Managing rulesets for a repository” dan “About protected branches.” https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets dan https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches (diakses 22 Desember 2026).
