@@ -16,6 +16,8 @@ Runner: Node.js built-in test runner melalui `npm test` dari direktori `client/`
 | FE-AUTH-06 | Login dengan email dan password valid | Tidak ada pesan validasi | File test yang sama | Test tersedia; Run #58 lulus |
 | FE-AUTH-07 | Email dengan spasi di awal/akhir | Spasi dibersihkan sebelum validasi | File test yang sama | Test tersedia; Run #58 lulus |
 | FE-AUTH-08 | Password tepat 8 karakter | Input diterima | File test yang sama | Test tersedia; Run #58 lulus |
+| FE-AUTH-09 | Username tepat 3 karakter | Input diterima | File test yang sama | Test tersedia; Run #140 lulus |
+| FE-AUTH-10 | Username lebih dari 30 karakter | Validasi menolak input | File test yang sama | Test tersedia; Run #140 lulus |
 | FE-UI-01 | Konten halaman Login/Register | Judul, deskripsi, dan switch action sesuai mode | `client/src/utils/authValidation.test.js` | Test tersedia; Run #58 lulus |
 | FE-UI-02 | Label tombol submit saat idle/loading | Label sesuai mode dan status loading | File test yang sama | Test tersedia; Run #58 lulus |
 
@@ -40,16 +42,16 @@ Runner: Jest melalui `npm test` atau `npm run test:coverage` dari direktori `ser
 
 ## Skenario yang belum tercakup penuh
 
-- Login dengan akun yang ditemukan tetapi password salah belum diuji secara terpisah.
-- Penolakan token JWT yang kedaluwarsa atau tanda tangannya salah belum terlihat pada suite saat ini.
+- Login dengan akun yang ditemukan tetapi password salah sudah ditolak HTTP 401 dalam controller test.
+- JWT kedaluwarsa dan tanda tangan tidak valid kini diuji terpisah; akses role yang tidak diizinkan diuji menghasilkan HTTP 403.
 - Pengujian endpoint end-to-end dengan PostgreSQL sungguhan belum dibuktikan oleh unit test yang memakai mock.
 - Browser/API integration test frontend masih manual.
 - Coverage backend yang tercatat pada Run #58 adalah hasil sebelum test inventaris dari PR #41 digabungkan; jangan gunakan angka coverage tersebut sebagai coverage versi terbaru.
-- Test inventaris pada PR #41 perlu dibuktikan melalui run CI baru pada versi repository setelah PR #41.
+- Setelah sinkronisasi aturan username, suite CI Run #140 mencatat 14 test frontend dan 29 test backend lulus; coverage tetap perlu ditingkatkan dan diuji pada branch utama setelah PR audit direview.
 
 ## Bukti CI aktual
 
-Run #58 pada PR #37 berstatus **success**:
+Run #58 pada PR #37 berstatus **success** (snapshot historis sebelum test inventaris dan boundary/security tambahan):
 
 - Frontend: 12 unit test lulus (0 gagal), lint dan production build berhasil.
 - Backend: 2 test suites dan 16 unit test lulus (0 gagal), lint dan syntax check berhasil.
@@ -85,3 +87,15 @@ npm run test:coverage
 - Lampirkan tautan run GitHub Actions atau artifact coverage pada Pull Request.
 - Tandai skenario sebagai lulus hanya setelah test benar-benar dijalankan.
 - Jangan menganggap mock database sebagai bukti koneksi PostgreSQL berhasil.
+
+## Bukti verifikasi setelah audit T4
+
+Run #140 (push branch `chore/devops-ci-t4`) pada 22 Desember 2026:
+- Frontend: 14 test lulus, 0 gagal; ESLint dan production build berhasil.
+- Backend: 3 test suites, 29 test lulus, 0 gagal; ESLint dan syntax check berhasil.
+- Coverage backend: 49.79% statements, 58.89% branches, 51.85% functions, 49.79% lines.
+- Job `CI Required`: success.
+- Run: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50938673566
+- Commit: `0a4b6a15171f27549245c8762ea6da5c97e1a54a`
+
+Batas administrasi: ruleset `main` masih `disabled` dengan `required_status_checks` kosong pada saat pemeriksaan. Bukti ini membuktikan job gate lulus, bukan membuktikan GitHub sudah mengunci tombol merge.
