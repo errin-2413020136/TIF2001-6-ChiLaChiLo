@@ -33,6 +33,18 @@ describe("validateRegistration", () => {
     expect(validateRegistration({ ...validInput, username: "ab" }).valid).toBe(false);
   });
 
+  test("menerima username tepat 3 karakter", () => {
+    expect(validateRegistration({ ...validInput, username: "abc" }).valid).toBe(true);
+  });
+
+  test("menerima username tepat 30 karakter", () => {
+    expect(validateRegistration({ ...validInput, username: "a".repeat(30) }).valid).toBe(true);
+  });
+
+  test("menolak username lebih dari 30 karakter", () => {
+    expect(validateRegistration({ ...validInput, username: "a".repeat(31) }).valid).toBe(false);
+  });
+
   test("menolak username dengan karakter terlarang", () => {
     expect(validateRegistration({ ...validInput, username: "user name" }).valid).toBe(false);
   });
@@ -49,6 +61,10 @@ describe("validateRegistration", () => {
       valid: false,
       message: "Password harus 8–72 karakter.",
     });
+  });
+
+  test("menerima password tepat 72 karakter", () => {
+    expect(validateRegistration({ ...validInput, password: "a".repeat(72) }).valid).toBe(true);
   });
 
   test("menolak password lebih dari 72 karakter", () => {
