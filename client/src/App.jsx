@@ -140,7 +140,7 @@ function App() {
             <h1>{isRegister ? 'Buat akun baru' : 'Selamat datang kembali'}</h1>
             <p>{isRegister ? 'Daftarkan akun untuk mulai menggunakan Chilla-Chillo.' : 'Masuk untuk mulai mengelola operasional Chilla-Chillo hari ini.'}</p>
             <form onSubmit={handleAuth} className="auth-form" noValidate>
-              {isRegister && <AuthField id="username" name="username" label="Username" type="text" autoComplete="username" placeholder="Masukkan username" value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} />}
+              {isRegister && <AuthField id="username" name="username" label="Username" type="text" autoComplete="username" placeholder="Masukkan username" value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} maxLength={30} />}
               <AuthField id="email" name="email" label="Email atau username" type="text" autoComplete="username" placeholder="Masukkan email atau username" value={email} onChange={(e) => setEmail(e.target.value)} required />
               <AuthField id="password" name="password" label="Kata sandi" type="password" autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder="Masukkan kata sandi" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
               {isRegister && <AuthField id="confirm-password" name="confirmPassword" label="Konfirmasi kata sandi" type="password" autoComplete="new-password" placeholder="Ulangi kata sandi" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} />}

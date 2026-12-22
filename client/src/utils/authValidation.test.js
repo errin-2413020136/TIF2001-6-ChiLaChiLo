@@ -36,9 +36,23 @@ test('rejects mismatched password confirmation', () => {
   )
 })
 
-test('rejects usernames shorter than two non-whitespace characters', () => {
+test('rejects usernames shorter than three characters', () => {
   assert.match(
-    getAuthValidationError({ ...validRegister, username: '  ' }),
+    getAuthValidationError({ ...validRegister, username: 'ab' }),
+    /Username/i,
+  )
+})
+
+test('accepts a username with exactly three characters', () => {
+  assert.equal(
+    getAuthValidationError({ ...validRegister, username: 'abc' }),
+    '',
+  )
+})
+
+test('rejects usernames longer than thirty characters', () => {
+  assert.match(
+    getAuthValidationError({ ...validRegister, username: 'a'.repeat(31) }),
     /Username/i,
   )
 })
