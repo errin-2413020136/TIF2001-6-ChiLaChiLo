@@ -14,6 +14,9 @@ on:
       - "feat/**"
       - "fix/**"
       - "chore/**"
+      - "test/**"
+      - "refactor/**"
+      - "docs/**"
     paths:
       - "client/**"
       - "server/**"
@@ -39,10 +42,10 @@ jobs:
         working-directory: client
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
@@ -69,26 +72,36 @@ jobs:
         working-directory: server
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
 
-      # The server currently has no package-lock.json. Cache npm's download
-      # cache using package.json as the invalidation input, but continue to
-      # install from package.json until a lockfile is added by the backend owner.
+      # Temporary bootstrap: generate a lockfile on GitHub's runner and upload it,
+      # so the exact dependency graph can be committed to the branch.
+      - name: Generate server package lock
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Upload server package lock bootstrap
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: server-package-lock-bootstrap
+          path: server/package-lock.json
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Cache server npm downloads
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-server-npm-${{ hashFiles('server/package.json') }}
+          key: ${{ runner.os }}-server-npm-${{ hashFiles('server/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-server-npm-
 
       - name: Install server dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run ESLint
         run: npm run lint
@@ -101,7 +114,7 @@ jobs:
 
       - name: Upload backend coverage report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: backend-coverage
           path: server/coverage/
