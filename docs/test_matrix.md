@@ -1,8 +1,8 @@
 # Test Case Matrix T4 — Audit Remediation
 
-Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual dalam source code pada branch `fix/t4-audit-remediation`. Status PASS didasarkan pada CI Pull Request Run #154: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50940673410.
+Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual dalam source code pada branch `fix/t4-audit-remediation`. Status PASS didasarkan pada CI Pull Request Run #156: https://github.com/errin-2413020136/TIF2001-6-ChiLaChiLo/actions/runs/50941250220.
 
-## Hasil Run #154
+## Hasil Run #156
 
 | Lapisan | File | Jumlah | Hasil |
 |---|---|---:|---|
@@ -14,7 +14,7 @@ Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual da
 
 ## A. Frontend — 14 skenario
 
-| ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #154 |
+| ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #156 |
 |---|---|---|---|---|---|---|
 | FE-010 | `client/src/utils/authValidation.test.js` | Registrasi valid | Positive | username griseldi; email user@example.com; password dan konfirmasi sama | Tidak ada error validasi | PASS |
 | FE-011 | `client/src/utils/authValidation.test.js` | Email tidak valid | Negative | email not-an-email | Pesan validasi email | PASS |
@@ -35,7 +35,7 @@ Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual da
 
 ### B1. Validasi registrasi — 13 skenario
 
-| ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #154 |
+| ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #156 |
 |---|---|---|---|---|---|---|
 | BE-010 | `server/tests/auth.validation.test.js` | Normalisasi string | Positive |   errin   | String errin | PASS |
 | BE-011 | `server/tests/auth.validation.test.js` | Input bukan string | Negative | null dan 123 | String kosong; tanpa TypeError | PASS |
@@ -53,7 +53,7 @@ Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual da
 
 ### B2. Autentikasi dan otorisasi — 23 skenario
 
-| ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #154 |
+| ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #156 |
 |---|---|---|---|---|---|---|
 | BE-140 | `server/tests/auth.controller.test.js` | Register input tidak valid | Negative | username x, email invalid, password 123 | HTTP 400; database tidak dipanggil | PASS |
 | BE-141 | `server/tests/auth.controller.test.js` | JWT secret hilang sebelum register | Negative | JWT_SECRET unset; data registrasi valid | HTTP 500; database tidak dipanggil | PASS |
@@ -81,7 +81,7 @@ Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual da
 
 ### B3. Inventaris dan transaksi — 24 skenario
 
-| ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #154 |
+| ID | File implementasi | Skenario aktual | Input/kondisi | Jenis | Expected result | Status Run #156 |
 |---|---|---|---|---|---|---|
 | BE-370 | `server/tests/inventory.controller.test.js` | List produk cabang default | Positive | query kosong; DB mengembalikan branch dan satu produk | HTTP 200; item dikembalikan | PASS |
 | BE-371 | `server/tests/inventory.controller.test.js` | Penyesuaian stok negatif | Boundary / Negative | stock -1 | HTTP 400; transaksi tidak dibuka | PASS |
@@ -112,5 +112,5 @@ Dokumen ini merupakan matriks terperinci yang dipetakan dari nama test aktual da
 
 - Seluruh 74 test adalah unit test. Suite controller backend menggunakan mock untuk database; ini tidak membuktikan query berjalan pada PostgreSQL sungguhan.
 - Coverage backend dihitung khusus controller dan utilities (`server/jest.config.cjs`), bukan seluruh berkas `server/src`.
-- Run #154 adalah PR-triggered run. Ketiga job (client, server, CI Required) berstatus success.
+- Run #156 adalah PR-triggered run. Ketiga job (client, server, CI Required) berstatus success.
 - Uji merge-blocking pada tombol merge belum dapat diklaim karena ruleset `main` belum diaktifkan oleh admin repository.
