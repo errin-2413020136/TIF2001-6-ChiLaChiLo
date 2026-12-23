@@ -41,13 +41,13 @@ function App() {
   const [newStockName, setNewStockName] = useState('')
   const [stockNote, setStockNote] = useState('')
   const [cart, setCart] = useState([])
-  const [transactions, setTransactions] = useState([
+  const [transactions, setTransactions] = useState(() => JSON.parse(localStorage.getItem('chila_demo_transactions') || 'null') || [
     { id: 'ORD-1021', time: '10:45', shift: 'Shift Pagi', item: 'Nasi Goreng Spesial Chila (2)', method: 'Tunai', total: 50000 },
     { id: 'ORD-1022', time: '11:15', shift: 'Shift Pagi', item: 'Mie Ayam Bang Chila (1)', method: 'QRIS', total: 18000 },
   ])
   const [shiftActive, setShiftActive] = useState(true)
   const [shiftName] = useState('Shift Siang')
-  const [selectedBranch, setSelectedBranch] = useState(branches[0].name)
+  const [selectedBranch, setSelectedBranch] = useState('Alun-alun')
   const [detailBranch, setDetailBranch] = useState(false)
   const [notice, setNotice] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('Tunai')
@@ -240,7 +240,7 @@ function App() {
         <div className="side-user"><div className="user-avatar">A</div><div><b>Admin</b><small>Administrator</small></div><button onClick={logout} title="Keluar">↪</button></div>
       </aside>
       <main className="main-area">
-        <header className="topbar"><div><span className="breadcrumb">Dashboard /</span> {pageTitle}</div><button className="shift-pill" onClick={() => setPage('Rekap & Shift')}>● Shift Aktif: {shiftName}</button></header>
+        <header className="topbar"><div><span className="breadcrumb">Dashboard /</span> {pageTitle}</div><div className="topbar-actions"><label className="branch-picker">Cabang <select value={selectedBranch} onChange={(e) => setSelectedBranch(e.target.value)}><option>Alun-alun</option><option>Pusat</option></select></label><button className="shift-pill" onClick={() => setPage('Rekap & Shift')}>● Shift Aktif: {shiftName}</button></div></header>
         {notice && <button className="notice" onClick={() => setNotice('')}>{notice} <b>×</b></button>}
         <div className="page-content">
           <div className="page-heading"><div><span className="section-mark" /><h1>{pageTitle}</h1><p>{page === 'Kasir Penjualan' ? 'Catat pesanan pelanggan dan proses pembayaran.' : 'Pantau dan kelola data operasional Chilla-Chillo.'}</p></div>{page === 'Kelola Cabang' && <button className="subtle-button">Cabang Nganjuk (Pusat)⌄</button>}{page === 'Stok Menu' || page === 'Stok Bahan Baku' ? <button className="primary-button" onClick={openNewStock}>＋ Tambah Stok</button> : null}</div>
