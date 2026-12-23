@@ -43,3 +43,6 @@ th,td{padding:13px 15px}
 .stock-modal{border-radius:16px;padding:25px}
 @media(max-width:1000px){.sidebar{width:185px}.main-area{margin-left:185px}.pos-layout{grid-template-columns:1fr}}
 @media(max-width:700px){.sidebar{width:100%}.main-area{margin:0}.topbar{height:58px;padding:0 14px;font-size:15px}.page-content{padding:18px 13px}.pos-layout{grid-template-columns:1fr}}
+
+/* Functional recap form and responsive data entry */
+.recap-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px}.recap-form-grid label{display:grid;gap:7px;color:#766970;font-size:10px;font-weight:750}.recap-form-grid input,.recap-form-grid output,.table-input{width:100%;min-height:38px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font-size:12px}.recap-form-grid output{display:flex;align-items:center;background:#fbf5f7;font-weight:800;color:var(--red)}.positive-output{color:#23845f!important}.negative-output{color:#b20e3b!important}.table-scroll{overflow-x:auto}.table-input{min-width:76px;min-height:32px;padding:5px}.recap-actions{display:flex;justify-content:flex-end;padding:0 18px 18px}.danger-action{margin-left:5px;color:#a61b38;background:#fff0f2}@media(max-width:700px){.recap-form-grid{grid-template-columns:1fr 1fr;padding:13px}.recap-actions{padding:0 13px 13px}}
