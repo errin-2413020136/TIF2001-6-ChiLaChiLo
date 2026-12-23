@@ -45,8 +45,10 @@ function App() {
     { id: 'ORD-1021', time: '10:45', shift: 'Shift Pagi', item: 'Nasi Goreng Spesial Chila (2)', method: 'Tunai', total: 50000 },
     { id: 'ORD-1022', time: '11:15', shift: 'Shift Pagi', item: 'Mie Ayam Bang Chila (1)', method: 'QRIS', total: 18000 },
   ])
-  const [shiftActive, setShiftActive] = useState(true)
-  const [shiftName] = useState('Shift Siang')
+  const [shiftStates, setShiftStates] = useState(() => JSON.parse(localStorage.getItem('chila_demo_shift_states') || 'null') || { 'Shift Pagi': false, 'Shift Siang': false })
+  const [selectedShift, setSelectedShift] = useState('Shift Pagi')
+  const shiftName = selectedShift
+  const shiftActive = Boolean(shiftStates[selectedShift])
   const [selectedBranch, setSelectedBranch] = useState('Alun-alun')
   const [detailBranch, setDetailBranch] = useState(false)
   const [notice, setNotice] = useState('')
@@ -60,6 +62,7 @@ function App() {
   useEffect(() => { localStorage.setItem('chila_demo_ingredients', JSON.stringify(ingredients)) }, [ingredients])
   useEffect(() => { localStorage.setItem('chila_demo_transactions', JSON.stringify(transactions)) }, [transactions])
   useEffect(() => { localStorage.setItem('chila_demo_recaps', JSON.stringify(savedRecaps)) }, [savedRecaps])
+  useEffect(() => { localStorage.setItem('chila_demo_shift_states', JSON.stringify(shiftStates)) }, [shiftStates])
 
   const chickenTotal = Number(recap.chickenSold || 0) * 20000
   const paymentTotal = chickenTotal + transactions.reduce((sum, row) => sum + row.total, 0)
@@ -70,6 +73,8 @@ function App() {
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0)
   const foodStock = food.reduce((sum, item) => sum + item.stock, 0)
   const lowIngredients = ingredients.filter((item) => item.stock <= item.minimum).length
+  const shiftSummary = (name) => { const rows = transactions.filter((row) => row.shift === name); return { count: rows.length, total: rows.reduce((sum, row) => sum + row.total, 0), cash: rows.filter((row) => row.method === 'Tunai').reduce((sum, row) => sum + row.total, 0) } }
+  const visibleTransactions = transactions.filter((row) => row.shift === selectedShift)
 
   async function handleAuth(event) {
     event.preventDefault()
@@ -121,6 +126,7 @@ function App() {
   }
 
   function checkout() {
+    if (!shiftActive) { setNotice('Mulai ' + shiftName + ' terlebih dahulu sebelum mencatat transaksi.'); return }
     if (!cart.length) return
     if (paymentMethod === 'Tunai' && Number(cashReceived) < cartTotal) {
       setNotice('Nominal uang tunai belum mencukupi total pembayaran.')
@@ -135,6 +141,13 @@ function App() {
     setCart([])
     setCashReceived('')
     setNotice('Transaksi berhasil dicatat pada data demo.')
+  }
+
+  function toggleShift(name) {
+    const nextActive = !shiftStates[name]
+    setSelectedShift(name)
+    setShiftStates((current) => ({ ...current, [name]: nextActive }))
+    setNotice(nextActive ? name + ' berhasil dimulai. Transaksi berikutnya masuk ke shift ini.' : name + ' berhasil diakhiri. Transaksi baru untuk shift ini dihentikan.')
   }
 
   function createRecap() {
@@ -252,7 +265,7 @@ function App() {
 
           {page === 'Stok Bahan Baku' && <><div className="stats-grid"><Stat label="Jenis bahan baku" value="5 bahan" detail="Bahan yang dikelola" /><Stat label="Stok aman" value={`${ingredients.filter((x) => x.stock > x.minimum).length} bahan`} detail="Di atas batas minimum" /><Stat label="Perlu restok" value={`${lowIngredients} bahan`} detail="Periksa ketersediaan" danger /></div><div className="table-card"><div className="table-heading"><h2>Daftar Stok Bahan Baku</h2><span>5 bahan</span></div><table><thead><tr><th>NAMA BAHAN</th><th>STOK SAAT INI</th><th>STOK MINIMUM</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody>{ingredients.map((item) => <tr key={item.id}><td><b>{item.name}</b><small>Bahan untuk produksi</small></td><td><span className="stock-badge">{item.stock} {item.unit}</span></td><td>{item.minimum} {item.unit}</td><td><span className={item.stock <= item.minimum ? 'status-warning' : 'status-safe'}>{item.stock <= item.minimum ? item.stock === 0 ? 'Habis' : 'Menipis' : 'Aman'}</span></td><td><button className="edit-button" onClick={() => openStock(item, 'ingredient')}>Edit Stok</button><button className="edit-button danger-action" onClick={() => deleteStock(item.id, 'ingredient')}>Hapus</button></td></tr>)}</tbody></table><div className="table-foot">Menampilkan seluruh bahan baku yang dikelola.</div></div><div className="info-banner">Terdapat {lowIngredients} bahan baku yang perlu diperiksa atau ditambah stoknya.</div></>}
 
-          {page === 'Rekap & Shift' && <><div className="report-tabs">{['Riwayat Transaksi', 'Report Penjualan', 'Riwayat Rekapan'].map((tab) => <button key={tab} className={reportTab === tab ? 'active' : ''} onClick={() => setReportTab(tab)}>{tab}</button>)}</div>{reportTab === 'Riwayat Transaksi' && <><div className="shift-grid"><div className="shift-card"><div className="shift-card-head"><div><b>▣ Shift Pagi</b><small>2 transaksi tercatat</small></div><span className="shift-done">SELESAI</span></div><p>Total transaksi <b>Rp 68.000</b></p><p>Kas tunai <b>Rp 50.000</b></p><button className="subtle-button" onClick={() => setNotice('Ringkasan Shift Pagi ditampilkan pada tabel transaksi.')}>Pilih Shift Pagi</button></div><div className="shift-card current"><div className="shift-card-head"><div><b>▣ {shiftName}</b><small>{shiftActive ? 'Shift sedang berjalan' : 'Shift belum dimulai'}</small></div><span className="shift-live">{shiftActive ? 'AKTIF SEKARANG' : 'SELESAI'}</span></div><p>Total transaksi <b>Rp {money(transactions.filter((x) => x.shift === shiftName).reduce((s, x) => s + x.total, 0))}</b></p><p>Kas tunai <b>Rp {money(transactions.filter((x) => x.shift === shiftName).reduce((s, x) => s + x.total, 0))}</b></p><button className="primary-button" onClick={() => setShiftActive((active) => !active)}>{shiftActive ? 'Akhiri Shift' : 'Mulai Shift'}</button></div></div><div className="table-card"><div className="table-heading"><h2>Riwayat Transaksi Lengkap</h2><span>Total {transactions.length} Transaksi</span></div><TransactionTable rows={transactions} /></div><div className="info-banner">Riwayat transaksi tersimpan pada sesi demo browser ini.</div></>}{reportTab === 'Report Penjualan' && <div className="report-stack">
+          {page === 'Rekap & Shift' && <><div className="report-tabs">{['Riwayat Transaksi', 'Report Penjualan', 'Riwayat Rekapan'].map((tab) => <button key={tab} className={reportTab === tab ? 'active' : ''} onClick={() => setReportTab(tab)}>{tab}</button>)}</div>{reportTab === 'Riwayat Transaksi' && <><div className="shift-grid">{['Shift Pagi', 'Shift Siang'].map((name) => { const summary = shiftSummary(name); const active = Boolean(shiftStates[name]); const selected = selectedShift === name; return <div className={selected ? 'shift-card current' : 'shift-card'} key={name}><div className="shift-card-head"><div><b>▣ {name}</b><small>{active ? 'Shift sedang berjalan' : summary.count ? 'Shift sudah selesai' : 'Shift belum dimulai'}</small></div><span className={active ? 'shift-live' : 'shift-done'}>{active ? 'AKTIF SEKARANG' : summary.count ? 'SELESAI' : 'BELUM DIMULAI'}</span></div><p>Total transaksi <b>Rp {money(summary.total)}</b></p><p>Kas tunai <b>Rp {money(summary.cash)}</b></p><p>Jumlah pesanan <b>{summary.count} transaksi</b></p><div className="shift-actions"><button className="subtle-button" onClick={() => { setSelectedShift(name); setNotice('Menampilkan transaksi ' + name + '.') }}>{selected ? 'Shift Dipilih' : 'Lihat Transaksi'}</button><button className={active ? 'end-shift-button' : 'primary-button'} onClick={() => toggleShift(name)}>{active ? 'Akhiri Shift' : 'Mulai Shift'}</button></div></div> })}</div><div className="table-card"><div className="table-heading"><h2>Riwayat Transaksi — {selectedShift}</h2><span>{visibleTransactions.length} transaksi</span></div><TransactionTable rows={visibleTransactions} /></div><div className="info-banner">Setiap shift dapat dimulai dan diakhiri secara mandiri. Transaksi baru hanya dicatat ketika shift yang dipilih berstatus aktif.</div></>}{reportTab === 'Report Penjualan' && <div className="report-stack">
 <section className="report-card"><div className="report-card-head"><h2>01 · Rekap Penjualan Chickenroll</h2><span>Harga simulasi Rp 20.000</span></div><div className="recap-form-grid">
 <label>Stok Awal<input type="number" min="0" value={recap.chickenStart} onChange={(e) => setRecap((v) => ({ ...v, chickenStart: e.target.value }))} /></label>
 <label>Stok Akhir<input type="number" min="0" value={recap.chickenEnd} onChange={(e) => setRecap((v) => ({ ...v, chickenEnd: e.target.value }))} /></label>
