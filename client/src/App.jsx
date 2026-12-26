@@ -3,8 +3,8 @@ import { loginUser } from './services/api'
 import {
   ShoppingCart, Package, Boxes, ClipboardList, LogOut, Eye, EyeOff,
   Plus, Minus, Trash2, Pencil, X, Search, ChevronDown, Sun, Sunset,
-  ReceiptText, FilePlus2, ArrowLeft, Check, AlertTriangle, Store, CalendarDays
-} from 'lucide-react'
+  ReceiptText, FilePlus2, ArrowLeft, Check, AlertTriangle, Store
+} from './components/Icons.jsx'
 import './App.css'
 
 const money = (value) => new Intl.NumberFormat('id-ID').format(Number(value) || 0)
