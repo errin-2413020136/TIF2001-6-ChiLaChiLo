@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { loginUser } from './services/api'
 import {
   ShoppingCart, Package, Boxes, ClipboardList, LogOut, Eye, EyeOff,
@@ -54,7 +54,7 @@ function App() {
   const [recapMode, setRecapMode] = useState('create')
   const [activeRecapId, setActiveRecapId] = useState(null)
   const [stockModal, setStockModal] = useState(null)
-  const [stockForm, setStockForm] = useState({ name: '', price: 10000, stock: 0, minimum: 0, unit: 'kg', category: 'Bahan utama' })
+  const [stockForm, setStockForm] = useState({ name: '', price: 10000, stock: 0, addition: 0, minimum: 0, unit: 'kg', category: 'Bahan utama' })
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [stockFilter, setStockFilter] = useState('Semua')
   const [search, setSearch] = useState('')
@@ -129,15 +129,15 @@ function App() {
   }
   function openStock(item, type, isNew = false) {
     setStockModal({ type, id: item?.id, isNew })
-    setStockForm(item ? { name: item.name, price: item.price || 10000, stock: isNew ? 0 : item.stock, minimum: item.minimum || 0, unit: item.unit || 'kg', category: item.category || 'Bahan utama' } : { name: '', price: 10000, stock: 0, minimum: 0, unit: 'kg', category: 'Bahan utama' })
+    setStockForm(item ? { name: item.name, price: item.price || 10000, stock: isNew ? 0 : item.stock, addition: 0, minimum: item.minimum || 0, unit: item.unit || 'kg', category: item.category || 'Bahan utama' } : { name: '', price: 10000, stock: 0, addition: 0, minimum: 0, unit: 'kg', category: 'Bahan utama' })
   }
   function saveStock(event) {
     event.preventDefault()
     if (!stockForm.name.trim() || Number(stockForm.stock) < 0 || Number(stockForm.price) < 0) return
     if (stockModal.type === 'food') {
-      setFood((rows) => stockModal.isNew ? [...rows, { id: Math.max(0, ...rows.map((x) => x.id)) + 1, name: stockForm.name.trim(), price: Number(stockForm.price), stock: Number(stockForm.stock) }] : rows.map((x) => x.id === stockModal.id ? { ...x, name: stockForm.name.trim(), price: Number(stockForm.price), stock: Number(stockForm.stock) } : x))
+      setFood((rows) => stockModal.isNew ? [...rows, { id: Math.max(0, ...rows.map((x) => x.id)) + 1, name: stockForm.name.trim(), price: Number(stockForm.price), stock: Number(stockForm.stock) + Number(stockForm.addition || 0) }] : rows.map((x) => x.id === stockModal.id ? { ...x, name: stockForm.name.trim(), price: Number(stockForm.price), stock: Number(x.stock) + Number(stockForm.addition || 0) } : x))
     } else {
-      setIngredients((rows) => stockModal.isNew ? [...rows, { id: Math.max(0, ...rows.map((x) => x.id)) + 1, ...stockForm, stock: Number(stockForm.stock), minimum: Number(stockForm.minimum) }] : rows.map((x) => x.id === stockModal.id ? { ...x, ...stockForm, stock: Number(stockForm.stock), minimum: Number(stockForm.minimum) } : x))
+      setIngredients((rows) => stockModal.isNew ? [...rows, { id: Math.max(0, ...rows.map((x) => x.id)) + 1, ...stockForm, stock: Number(stockForm.stock) + Number(stockForm.addition || 0), minimum: Number(stockForm.minimum) }] : rows.map((x) => x.id === stockModal.id ? { ...x, ...stockForm, stock: Number(x.stock) + Number(stockForm.addition || 0), minimum: Number(stockForm.minimum) } : x))
     }
     setStockModal(null); setNotice(stockModal.isNew ? 'Data stok berhasil ditambahkan.' : 'Data stok berhasil diperbarui.')
   }
@@ -209,7 +209,7 @@ function App() {
         </div>
       </main>
 
-      {stockModal && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setStockModal(null)}><form className="modal-card stock-form" onSubmit={saveStock}><div className="modal-head"><div><span className="eyebrow">{stockModal.type === 'food' ? 'MANAJEMEN MENU' : 'MANAJEMEN BAHAN'}</span><h2>{stockModal.isNew ? 'Tambah stok' : 'Edit stok'} {stockModal.type === 'food' ? 'makanan' : 'bahan baku'}</h2></div><button type="button" className="icon-button" onClick={() => setStockModal(null)}><X size={18}/></button></div><label>Nama {stockModal.type === 'food' ? 'makanan' : 'bahan'}<input required value={stockForm.name} onChange={(e) => setStockForm({ ...stockForm, name: e.target.value })} placeholder="Masukkan nama"/></label>{stockModal.type === 'food' && <label>Harga jual (Rp)<input type="number" min="0" required value={stockForm.price} onChange={(e) => setStockForm({ ...stockForm, price: e.target.value })}/></label>}<div className="form-grid"><label>Stok saat ini<input type="number" min="0" required value={stockForm.stock} onChange={(e) => setStockForm({ ...stockForm, stock: e.target.value })}/></label>{stockModal.type === 'ingredient' && <label>Stok minimum<input type="number" min="0" required value={stockForm.minimum} onChange={(e) => setStockForm({ ...stockForm, minimum: e.target.value })}/></label>}</div>{stockModal.type === 'ingredient' && <div className="form-grid"><label>Satuan<input value={stockForm.unit} onChange={(e) => setStockForm({ ...stockForm, unit: e.target.value })}/></label><label>Kategori<select value={stockForm.category} onChange={(e) => setStockForm({ ...stockForm, category: e.target.value })}><option>Bahan utama</option><option>Bahan pendukung</option><option>Bumbu &amp; pelengkap</option></select></label></div>}<div className="modal-actions"><button type="button" className="button-outline" onClick={() => setStockModal(null)}>Batal</button><button className="button-primary"><Check size={15}/> Simpan Perubahan</button></div></form></div>}
+      {stockModal && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setStockModal(null)}><form className="modal-card stock-form" onSubmit={saveStock}><div className="modal-head"><div><span className="eyebrow">{stockModal.type === 'food' ? 'MANAJEMEN MENU' : 'MANAJEMEN BAHAN'}</span><h2>{stockModal.isNew ? 'Tambah stok' : 'Edit stok'} {stockModal.type === 'food' ? 'makanan' : 'bahan baku'}</h2></div><button type="button" className="icon-button" onClick={() => setStockModal(null)}><X size={18}/></button></div><label>Nama {stockModal.type === 'food' ? 'makanan' : 'bahan'}<input required value={stockForm.name} onChange={(e) => setStockForm({ ...stockForm, name: e.target.value })} placeholder="Masukkan nama"/></label>{stockModal.type === 'food' && <label>Harga jual (Rp)<input type="number" min="0" required value={stockForm.price} onChange={(e) => setStockForm({ ...stockForm, price: e.target.value })}/></label>}<div className="form-grid"><label>Stok saat ini<input type="number" min="0" required value={stockForm.stock} onChange={(e) => setStockForm({ ...stockForm, stock: e.target.value })} disabled={!stockModal.isNew}/></label><label>Stok penambahan<input type="number" min="0" value={stockForm.addition} onChange={(e) => setStockForm({ ...stockForm, addition: e.target.value })}/></label>{stockModal.type === 'ingredient' && <label>Stok minimum<input type="number" min="0" required value={stockForm.minimum} onChange={(e) => setStockForm({ ...stockForm, minimum: e.target.value })}/></label>}</div>{stockModal.type === 'ingredient' && <div className="form-grid"><label>Satuan<input value={stockForm.unit} onChange={(e) => setStockForm({ ...stockForm, unit: e.target.value })}/></label><label>Kategori<select value={stockForm.category} onChange={(e) => setStockForm({ ...stockForm, category: e.target.value })}><option>Bahan utama</option><option>Bahan pendukung</option><option>Bumbu &amp; pelengkap</option></select></label></div>}<div className="modal-actions"><button type="button" className="button-outline" onClick={() => setStockModal(null)}>Batal</button><button className="button-primary"><Check size={15}/> Simpan Perubahan</button></div></form></div>}
 
       {deleteTarget && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setDeleteTarget(null)}><div className="modal-card confirm-card"><div className="confirm-icon"><AlertTriangle size={22}/></div><h2>{deleteTarget.type === 'recap' ? 'Hapus rekapan?' : 'Hapus menu?'}</h2><p>{deleteTarget.name} akan dihapus. Tindakan ini tidak dapat dibatalkan.</p><div className="modal-actions"><button className="button-outline" onClick={() => setDeleteTarget(null)}>Batal</button><button className="button-danger" onClick={deleteTarget.type === 'recap' ? deleteRecap : confirmDelete}>Hapus</button></div></div></div>}
 
