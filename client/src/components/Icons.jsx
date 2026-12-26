@@ -1,5 +1,3 @@
-import React from 'react'
-
 const paths = {
   cart: 'M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 7H6 M10 21h.01 M18 21h.01',
   package: 'm12 2 9 5-9 5-9-5 9-5 M3 7v10l9 5 9-5V7 M12 12v10 M7.5 4.5l9 5',
