@@ -22,10 +22,11 @@ const ingredientSeed = [
   { id: 5, name: 'Saus sambal', stock: 0, unit: 'liter', minimum: 3, category: 'Bumbu & pelengkap' },
 ]
 const sizes = ['Small', 'Medium Jumbo', 'Large', 'Mozarella', 'K. Lava']
-const freezerSizes = ['Small', 'Medium Jumbo', 'Large', 'Mozarella']
-const blankChicken = () => sizes.map((size, index) => ({ size, start: index === 1 ? 15 : '', end: index === 1 ? 15 : '', sold: 0, total: 0 }))
-const blankFreezer = () => freezerSizes.map((size, index) => ({ size, start: index === 1 ? 15 : '', added: index === 1 ? 25 : '', sold: 0 }))
-const freshRecap = () => ({ date: new Date().toISOString().slice(0, 10), person: 'Admin', shift: 'Pagi', branch: 'Pusat', chicken: blankChicken(), totalSales: 0, qris: 0, shopping: 0, cashDeposit: 0, freezer: blankFreezer() })
+const freezerSizes = ['Small', 'Medium Jumbo', 'Large', 'Mozarella', 'K. Lava']
+const chickenPrice = (name, food) => food.find((item) => item.name.toLowerCase() === name.toLowerCase())?.price ?? ({ Small: 10000, 'Medium Jumbo': 15000, Large: 20000, Mozarella: 20000, 'K. Lava': 20000 }[name] || 0)
+const blankChicken = () => sizes.map((size) => ({ size, start: '', end: '', sold: 0, total: 0 }))
+const blankFreezer = () => freezerSizes.map((size) => ({ size, start: '', added: '', sold: '' }))
+const freshRecap = (shift = 'Pagi', branch = 'Pusat') => ({ date: new Date().toISOString().slice(0, 10), person: 'Admin', shift, branch, chicken: blankChicken(), qris: '0', shopping: '0', freezer: blankFreezer() })
 const readStore = (key, fallback) => { try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback } catch { return fallback } }
 
 function App() {
@@ -70,10 +71,10 @@ function App() {
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0)
   const change = Math.max(0, Number(cash || 0) - cartTotal)
   const chickenTotal = recapDraft.chicken.reduce((sum, row) => sum + (Number(row.total) || 0), 0)
-  const freezerEnd = (row) => Math.max(0, (Number(row.start) || 0) + (Number(row.added) || 0) - (Number(row.sold) || 0))
-  const recapSales = Number(recapDraft.totalSales) || chickenTotal
-  const netCash = Math.max(0, recapSales - (Number(recapDraft.qris) || 0) - (Number(recapDraft.shopping) || 0))
-  const difference = (Number(recapDraft.cashDeposit) || 0) - netCash
+  const freezerEnd = (row) => [row.start, row.added, row.sold].every((value) => value !== '' && value !== null && value !== undefined) ? Number(row.start) + Number(row.added) - Number(row.sold) : null
+  const recapSales = chickenTotal
+  const netCash = recapSales - (Number(recapDraft.qris) || 0) - (Number(recapDraft.shopping) || 0)
+  const difference = netCash
   const filteredIngredients = ingredients.filter((item) => {
     const matchesFilter = stockFilter === 'Semua' || (stockFilter === 'Perlu restok' ? item.stock <= item.minimum : item.category === stockFilter)
     return matchesFilter && item.name.toLowerCase().includes(search.toLowerCase())
@@ -147,21 +148,33 @@ function App() {
     setDeleteTarget(null); setNotice('Data berhasil dihapus dari data demo.')
   }
   function patchChicken(index, key, value) {
-    setRecapDraft((draft) => ({ ...draft, chicken: draft.chicken.map((row, i) => i === index ? { ...row, [key]: value, ...(key === 'start' || key === 'end' ? { sold: Math.max(0, (Number(key === 'start' ? value : row.start) || 0) - (Number(key === 'end' ? value : row.end) || 0)) } : {}) } : row) }))
+    if (value !== '' && (!/^\\d+$/.test(value) || Number(value) < 0)) return
+    setRecapDraft((draft) => ({ ...draft, chicken: draft.chicken.map((row, i) => {
+      if (i !== index) return row
+      const next = { ...row, [key]: value }
+      const start = Number(next.start) || 0, end = Number(next.end) || 0
+      next.sold = next.start !== '' && next.end !== '' && end <= start ? start - end : 0
+      next.total = next.sold * chickenPrice(next.size, food)
+      return next
+    }) }))
   }
   function patchFreezer(index, key, value) {
+    if (value !== '' && (!/^\\d+$/.test(value) || Number(value) < 0)) return
     setRecapDraft((draft) => ({ ...draft, freezer: draft.freezer.map((row, i) => i === index ? { ...row, [key]: value } : row) }))
   }
   function openRecap(mode, row) {
     setRecapMode(mode)
     setActiveRecapId(row?.id || null)
-    setRecapDraft(row ? JSON.parse(JSON.stringify(row.data)) : freshRecap())
+    setRecapDraft(row ? JSON.parse(JSON.stringify(row.data)) : freshRecap(selectedShift, branch))
     setReportTab('Rekap Penjualan')
   }
   function saveRecap(event) {
     event.preventDefault()
-    const payload = { ...recapDraft, chicken: recapDraft.chicken.map((row) => ({ ...row, sold: Math.max(0, Number(row.start || 0) - Number(row.end || 0)), total: Number(row.total) || 0 })), freezer: recapDraft.freezer.map((row) => ({ ...row, end: freezerEnd(row) })) }
-    const row = { id: activeRecapId || 'REK-' + Date.now(), date: payload.date, shift: payload.shift, person: payload.person, branch: payload.branch, total: Number(payload.totalSales) || chickenTotal, status: 'Tersimpan', data: payload }
+    const invalidChicken = recapDraft.chicken.some((row) => row.start !== '' && row.end !== '' && Number(row.end) > Number(row.start))
+    const invalidFreezer = recapDraft.freezer.some((row) => freezerEnd(row) !== null && freezerEnd(row) < 0)
+    if (invalidChicken || invalidFreezer || netCash < 0) { setNotice('Periksa kembali stok dan pembayaran. Stok tidak boleh negatif atau melebihi stok awal.'); return }
+    const payload = { ...recapDraft, chicken: recapDraft.chicken.map((row) => ({ ...row, sold: row.start !== '' && row.end !== '' ? Number(row.start) - Number(row.end) : 0, total: (row.start !== '' && row.end !== '' ? Number(row.start) - Number(row.end) : 0) * chickenPrice(row.size, food) })), freezer: recapDraft.freezer.map((row) => ({ ...row, end: freezerEnd(row) })) }
+    const row = { id: activeRecapId || 'REK-' + Date.now(), date: payload.date, shift: payload.shift, person: payload.person, branch: payload.branch, total: chickenTotal, status: 'Tersimpan', data: payload }
     setRecaps((current) => recapMode === 'edit' ? current.map((item) => item.id === activeRecapId ? row : item) : [row, ...current])
     setReportTab('Riwayat Rekapan'); setNotice(recapMode === 'edit' ? 'Perubahan rekapan berhasil disimpan.' : 'Rekapan baru berhasil disimpan.')
   }
@@ -213,7 +226,7 @@ function App() {
 
       {deleteTarget && <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setDeleteTarget(null)}><div className="modal-card confirm-card"><div className="confirm-icon"><AlertTriangle size={22}/></div><h2>{deleteTarget.type === 'recap' ? 'Hapus rekapan?' : 'Hapus menu?'}</h2><p>{deleteTarget.name} akan dihapus. Tindakan ini tidak dapat dibatalkan.</p><div className="modal-actions"><button className="button-outline" onClick={() => setDeleteTarget(null)}>Batal</button><button className="button-danger" onClick={deleteTarget.type === 'recap' ? deleteRecap : confirmDelete}>Hapus</button></div></div></div>}
 
-      {page === 'Rekap & Shift' && reportTab === 'Rekap Penjualan' && recapMode !== 'view' && <RecapModal draft={recapDraft} setDraft={setRecapDraft} patchChicken={patchChicken} patchFreezer={patchFreezer} chickenTotal={chickenTotal} netCash={netCash} difference={difference} freezerEnd={freezerEnd} onSave={saveRecap} onClose={() => setReportTab('Riwayat Rekapan')} mode={recapMode}/>}
+      {page === 'Rekap & Shift' && reportTab === 'Rekap Penjualan' && recapMode !== 'view' && <RecapModal draft={recapDraft} setDraft={setRecapDraft} patchChicken={patchChicken} patchFreezer={patchFreezer} chickenTotal={chickenTotal} netCash={netCash} difference={difference} freezerEnd={freezerEnd} food={food} onSave={saveRecap} onClose={() => setReportTab('Riwayat Rekapan')} mode={recapMode}/>}
       {page === 'Rekap & Shift' && reportTab === 'Rekap Penjualan' && recapMode === 'view' && <RecapDetail recap={recapDraft} onEdit={() => setRecapMode('edit')} onBack={() => setReportTab('Riwayat Rekapan')} chickenTotal={chickenTotal} netCash={netCash} difference={difference} freezerEnd={freezerEnd}/>}
     </div>
   )
@@ -225,14 +238,17 @@ function EmptyState({ text }) { return <div className="empty-state">{text}</div>
 function StatusBadge({ stock, minimum }) { const status = stock === 0 ? 'Habis' : stock <= minimum ? 'Menipis' : 'Aman'; return <span className={'status-badge ' + (status === 'Aman' ? 'green' : status === 'Menipis' ? 'amber' : 'red')}>{status}</span> }
 function TransactionTable({ rows }) { return <div className="table-scroll"><table><thead><tr><th>ID PESANAN</th><th>WAKTU &amp; SHIFT</th><th>DETAIL MAKANAN</th><th>METODE BAYAR</th><th>TOTAL</th></tr></thead><tbody>{rows.map((row) => <tr key={row.id}><td><b>{row.id}</b></td><td>{row.time}<small className="table-sub">Shift {row.shift}</small></td><td>{row.item}</td><td>{row.method}</td><td><b className="amount">{rupiah(row.total)}</b></td></tr>)}</tbody></table>{rows.length === 0 && <EmptyState text="Belum ada transaksi pada shift ini."/>}</div> }
 
-function RecapModal({ draft, setDraft, patchChicken, patchFreezer, chickenTotal, netCash, difference, freezerEnd, onSave, onClose, mode }) {
+function RecapModal({ draft, setDraft, patchChicken, patchFreezer, chickenTotal, netCash, difference, freezerEnd, onSave, onClose, mode, food }) {
   const update = (key, value) => setDraft((current) => ({ ...current, [key]: value }))
-  const view = (key, value) => <label>{key}<input type="number" min="0" value={value} onChange={(e) => update(key, e.target.value)}/></label>
+  const view = (key, value) => <label>{key}<input type="number" min="0" step="1" value={value} onChange={(e) => update(key, e.target.value)}/></label>
+  const invalidChicken = draft.chicken.some((row) => row.start !== '' && row.end !== '' && Number(row.end) > Number(row.start))
+  const invalidFreezer = draft.freezer.some((row) => freezerEnd(row) !== null && freezerEnd(row) < 0)
+  const stockEndTotal = draft.freezer.reduce((sum, row) => sum + (freezerEnd(row) === null || freezerEnd(row) < 0 ? 0 : freezerEnd(row)), 0)
   return <div className="recap-overlay"><form className="recap-modal" onSubmit={onSave}><div className="recap-modal-head"><div><span className="eyebrow">LAPORAN SHIFT</span><h2>{mode === 'edit' ? 'Ubah Rekapan' : 'Buat Rekapan'}</h2></div><button type="button" className="icon-button" onClick={onClose}><X size={18}/></button></div><div className="recap-meta"><label>Hari / Tanggal<input type="date" value={draft.date} onChange={(e) => update('date', e.target.value)}/></label><label>Person / Petugas<input value={draft.person} onChange={(e) => update('person', e.target.value)}/></label><label>Shift<select value={draft.shift} onChange={(e) => update('shift', e.target.value)}><option>Pagi</option><option>Siang</option></select></label><label>Cabang<select value={draft.branch} onChange={(e) => update('branch', e.target.value)}><option>Pusat</option><option>Alun-alun</option></select></label></div>
-    <section className="recap-section"><div className="recap-section-title"><div><b>01</b><h3>Rekap Penjualan Chickenroll</h3></div><small>Jumlah terjual dan nominal dalam rupiah</small></div><div className="table-scroll"><table className="recap-table"><thead><tr><th>SIZE</th><th>STOK AWAL</th><th>STOK AKHIR</th><th>TERJUAL</th><th>TOTAL (Rp)</th></tr></thead><tbody>{draft.chicken.map((row, i) => <tr key={row.size}><td><b>{row.size}</b></td>{['start','end'].map((key) => <td><input type="number" min="0" value={row[key]} onChange={(e) => patchChicken(i, key, e.target.value)}/></td>)}<td><span className="calculated">{Math.max(0, Number(row.start || 0) - Number(row.end || 0))}</span></td><td><input type="number" min="0" value={row.total} onChange={(e) => patchChicken(i, 'total', e.target.value)}/></td></tr>)}</tbody></table></div><div className="recap-total-row"><span>Total penjualan chickenroll</span><b>{rupiah(chickenTotal)}</b></div></section>
-    <section className="recap-section"><div className="recap-section-title"><div><b>02</b><h3>Pembayaran &amp; Setoran</h3></div><small>Selisih setoran {rupiah(difference)}</small></div><div className="payment-fields">{view('Total Penjualan', draft.totalSales)}{view('QRIS', draft.qris)}{view('Belanja', draft.shopping)}<div className="calculated-field"><span>Tunai Bersih</span><b>{rupiah(netCash)}</b></div>{view('Setoran Tunai', draft.cashDeposit)}</div><div className={'difference-banner ' + (difference < 0 ? 'negative' : 'positive')}><span>Selisih setoran</span><b>{rupiah(difference)}</b></div></section>
-    <section className="recap-section"><div className="recap-section-title"><div><b>03</b><h3>Stok Barang Freezer</h3></div><small>Stok akhir = stok awal + penambahan − terjual</small></div><div className="table-scroll"><table className="recap-table"><thead><tr><th>SIZE</th><th>STOK AWAL</th><th>PENAMBAHAN</th><th>TERJUAL</th><th>STOK AKHIR</th></tr></thead><tbody>{draft.freezer.map((row, i) => <tr key={row.size}><td><b>{row.size}</b></td>{['start','added','sold'].map((key) => <td><input type="number" min="0" value={row[key]} onChange={(e) => patchFreezer(i, key, e.target.value)}/></td>)}<td><span className="calculated">{freezerEnd(row)}</span></td></tr>)}</tbody></table></div></section>
-    <footer className="recap-footer"><div className="recap-footer-status"><span className="status-dot"/><span>Shift {draft.shift} · {draft.branch}</span></div><div className="recap-footer-stats"><span><small>TOTAL</small><b>{rupiah(Number(draft.totalSales) || chickenTotal)}</b></span><span><small>SELISIH</small><b>{rupiah(difference)}</b></span><span><small>STOK AKHIR</small><b>{draft.freezer.reduce((sum, row) => sum + freezerEnd(row), 0)} item</b></span></div><div className="modal-actions"><button type="button" className="button-outline" onClick={onClose}>Batal</button><button className="button-primary"><Check size={15}/> {mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Rekapan'}</button></div></footer></form></div>
+    <section className="recap-section"><div className="recap-section-title"><div><b>01</b><h3>Rekap Penjualan Chickenroll</h3></div><small>Jumlah terjual dan nominal dalam rupiah</small></div><div className="table-scroll"><table className="recap-table"><thead><tr><th>SIZE</th><th>STOK AWAL</th><th>STOK AKHIR</th><th>TERJUAL</th><th>TOTAL (Rp)</th></tr></thead><tbody>{draft.chicken.map((row, i) => <tr key={row.size}><td><b>{row.size}</b></td>{['start','end'].map((key) => <td><input type="number" min="0" value={row[key]} placeholder="-" step="1" className={key === 'end' && row.start !== '' && row[key] !== '' && Number(row[key]) > Number(row.start) ? 'input-invalid' : ''} onChange={(e) => patchChicken(i, key, e.target.value)}/></td>)}<td><span className={'calculated ' + (row.start !== '' && row.end !== '' && Number(row.end) > Number(row.start) ? 'text-invalid' : '')}>{row.start !== '' && row.end !== '' && Number(row.end) <= Number(row.start) ? Number(row.start) - Number(row.end) : 0}</span></td><td><span className="calculated currency-cell">{rupiah(row.start !== '' && row.end !== '' && Number(row.end) <= Number(row.start) ? (Number(row.start) - Number(row.end)) * chickenPrice(row.size, food) : 0)}</span></td></tr>)}</tbody></table></div><div className="recap-total-row"><span>Total penjualan chickenroll</span><b>{rupiah(chickenTotal)}</b></div></section>
+    <section className="recap-section"><div className="recap-section-title"><div><b>02</b><h3>Pembayaran &amp; Setoran</h3></div><small>Selisih setoran {rupiah(difference)}</small></div><div className="payment-fields four"><div className="calculated-field"><span>Total Penjualan</span><b className="readonly-money">{rupiah(chickenTotal)}</b></div>{view('QRIS', draft.qris)}{view('Belanja', draft.shopping)}<div className="calculated-field"><span>Tunai Bersih</span><b className={netCash < 0 ? 'negative-money' : ''}>{rupiah(netCash)}</b></div></div><div className={'difference-banner ' + (difference < 0 ? 'negative' : 'positive')}><span>Selisih setoran</span><b>{rupiah(difference)}</b></div></section>
+    <section className="recap-section"><div className="recap-section-title"><div><b>03</b><h3>Stok Barang Freezer</h3></div><small>Stok akhir = stok awal + penambahan − terjual</small></div><div className="table-scroll"><table className="recap-table"><thead><tr><th>SIZE</th><th>STOK AWAL</th><th>PENAMBAHAN</th><th>TERJUAL</th><th>STOK AKHIR</th></tr></thead><tbody>{draft.freezer.map((row, i) => <tr key={row.size}><td><b>{row.size}</b></td>{['start','added','sold'].map((key) => <td><input type="number" min="0" step="1" placeholder="-" value={row[key]} className={freezerEnd(row) !== null && freezerEnd(row) < 0 ? 'input-invalid' : ''} onChange={(e) => patchFreezer(i, key, e.target.value)}/></td>)}<td><span className={'calculated ' + (freezerEnd(row) !== null && freezerEnd(row) < 0 ? 'text-invalid' : '')}>{freezerEnd(row) === null ? '–' : freezerEnd(row)}</span></td></tr>)}</tbody></table></div></section>
+    <footer className="recap-footer"><div className="recap-footer-status"><span className="status-dot"/><span>Shift {draft.shift} · {draft.branch}</span></div><div className="recap-footer-stats"><span><small>TOTAL</small><b>{rupiah(Number(draft.totalSales) || chickenTotal)}</b></span><span><small>SELISIH</small><b>{rupiah(difference)}</b></span><span><small>STOK AKHIR</small><b>{stockEndTotal} item</b></span></div><div className="modal-actions"><button type="button" className="button-outline" onClick={onClose}>Batal</button><button className="button-primary"><Check size={15}/> {mode === 'edit' ? 'Simpan Perubahan' : 'Simpan Rekapan'}</button></div></footer></form></div>
 }
 function RecapDetail({ recap, onEdit, onBack, chickenTotal, netCash, difference, freezerEnd }) { return <div className="detail-report"><div className="detail-toolbar"><button className="button-outline" onClick={onBack}><ArrowLeft size={15}/> Kembali</button><button className="button-primary" onClick={onEdit}><Pencil size={14}/> Edit rekapan</button></div><div className="data-card"><div className="recap-meta read-only">{[['HARI / TANGGAL', recap.date],['PERSON / PETUGAS', recap.person],['SHIFT', recap.shift],['CABANG', recap.branch]].map(([a,b]) => <div><small>{a}</small><b>{b}</b></div>)}</div><RecapTable title="Rekap Penjualan Chickenroll" columns={['SIZE','STOK AWAL','STOK AKHIR','TERJUAL','TOTAL']} rows={recap.chicken.map((r) => [r.size,r.start,r.end,Math.max(0,Number(r.start||0)-Number(r.end||0)),rupiah(r.total)])}/><div className="recap-summary"><span>Total penjualan <b>{rupiah(chickenTotal)}</b></span><span>QRIS <b>{rupiah(recap.qris)}</b></span><span>Belanja <b>{rupiah(recap.shopping)}</b></span><span>Tunai bersih <b>{rupiah(netCash)}</b></span><span>Selisih <b>{rupiah(difference)}</b></span></div><RecapTable title="Stok Barang Freezer" columns={['SIZE','STOK AWAL','PENAMBAHAN','TERJUAL','STOK AKHIR']} rows={recap.freezer.map((r) => [r.size,r.start,r.added,r.sold,freezerEnd(r)])}/></div></div> }
 function RecapTable({ title, columns, rows }) { return <section className="detail-table-section"><h3>{title}</h3><div className="table-scroll"><table><thead><tr>{columns.map((x) => <th>{x}</th>)}</tr></thead><tbody>{rows.map((row) => <tr>{row.map((cell) => <td>{cell}</td>)}</tr>)}</tbody></table></div></section> }
