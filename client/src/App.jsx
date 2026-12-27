@@ -26,7 +26,7 @@ const freezerSizes = ['Small', 'Medium Jumbo', 'Large', 'Mozarella', 'K. Lava']
 const chickenPrice = (name, food) => { const normalized = name === 'Medium Jumbo' ? 'Medium' : name; return food.find((item) => item.name.toLowerCase() === normalized.toLowerCase())?.price || 0 }
 const blankChicken = () => sizes.map((size) => ({ size, start: '', end: '', sold: 0, total: 0 }))
 const blankFreezer = () => freezerSizes.map((size) => ({ size, start: '', added: '', sold: '' }))
-const freshRecap = (shift = 'Pagi', branch = 'Pusat') => ({ date: new Date().toISOString().slice(0, 10), person: 'Admin', shift, branch, chicken: blankChicken(), qris: '0', shopping: '0', freezer: blankFreezer() })
+const freshRecap = (shift = 'Pagi', branch = 'Pusat') => ({ date: new Date().toISOString().slice(0, 10), person: 'Admin', shift, branch, chicken: blankChicken(), qris: '', shopping: '', freezer: blankFreezer() })
 const readStore = (key, fallback) => { try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback } catch { return fallback } }
 
 function App() {
@@ -171,7 +171,7 @@ function App() {
     event.preventDefault()
     const invalidChicken = recapDraft.chicken.some((row) => row.start !== '' && row.end !== '' && Number(row.end) > Number(row.start))
     const invalidFreezer = recapDraft.freezer.some((row) => freezerEnd(row) !== null && freezerEnd(row) < 0)
-    if (invalidChicken || invalidFreezer || netCash < 0) { setNotice('Periksa kembali stok dan pembayaran. Stok tidak boleh negatif atau melebihi stok awal.'); return }
+    if (invalidChicken || invalidFreezer || recapDraft.qris === '' || recapDraft.shopping === '' || netCash < 0) { setNotice('Isi QRIS dan Belanja (boleh 0), serta periksa kembali stok dan pembayaran.'); return }
     const payload = { ...recapDraft, chicken: recapDraft.chicken.map((row) => ({ ...row, sold: row.start !== '' && row.end !== '' ? Number(row.start) - Number(row.end) : 0, total: (row.start !== '' && row.end !== '' ? Number(row.start) - Number(row.end) : 0) * chickenPrice(row.size, food) })), freezer: recapDraft.freezer.map((row) => ({ ...row, end: freezerEnd(row) })) }
     const row = { id: activeRecapId || 'REK-' + Date.now(), date: payload.date, shift: payload.shift, person: payload.person, branch: payload.branch, total: chickenTotal, status: 'Tersimpan', data: payload }
     setRecaps((current) => recapMode === 'edit' ? current.map((item) => item.id === activeRecapId ? row : item) : [row, ...current])
