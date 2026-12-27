@@ -158,7 +158,7 @@ function App() {
     }) }))
   }
   function patchFreezer(index, key, value) {
-    if (value !== '' && (!/^\\d+$/.test(value) || Number(value) < 0)) return
+    if (value !== '' && (!/^\d+$/.test(value) || Number(value) < 0)) return
     setRecapDraft((draft) => ({ ...draft, freezer: draft.freezer.map((row, i) => i === index ? { ...row, [key]: value } : row) }))
   }
   function openRecap(mode, row) {
