@@ -72,7 +72,7 @@ function App() {
   const change = Math.max(0, Number(cash || 0) - cartTotal)
   const chickenTotal = recapDraft.chicken.reduce((sum, row) => sum + (Number(row.total) || 0), 0)
   const freezerEnd = (row) => [row.start, row.added, row.sold].every((value) => value !== '' && value !== null && value !== undefined) ? Number(row.start) + Number(row.added) - Number(row.sold) : null
-  const netCash = recapSales - (Number(recapDraft.qris) || 0) - (Number(recapDraft.shopping) || 0)
+  const netCash = chickenTotal - (Number(recapDraft.qris) || 0) - (Number(recapDraft.shopping) || 0)
   const difference = netCash
   const filteredIngredients = ingredients.filter((item) => {
     const matchesFilter = stockFilter === 'Semua' || (stockFilter === 'Perlu restok' ? item.stock <= item.minimum : item.category === stockFilter)
