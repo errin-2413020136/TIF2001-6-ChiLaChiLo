@@ -7,3 +7,5 @@
 .calculated-field b.readonly-money{background:#f4f2f3;color:#6d6268}
 .calculated-field b.negative-money{background:#fff0f2;color:#b21a43}
 @media(max-width:850px){.payment-fields.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.status-dot.inactive{background:#d49a35}
