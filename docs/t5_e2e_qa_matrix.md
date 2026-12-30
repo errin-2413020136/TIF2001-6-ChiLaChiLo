@@ -52,7 +52,7 @@ Nama konfigurasi yang perlu disepakati dan didokumentasikan (nilai hanya di secr
 - `DATABASE_URL` — koneksi PostgreSQL.
 - `JWT_SECRET` dan `JWT_EXPIRES_IN` — autentikasi.
 - `CORS_ORIGINS` — daftar origin frontend yang diizinkan, dipisahkan koma.
-- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, dan `SUPABASE_SIGNED_URL_TTL` — Supabase Storage; service role key hanya di backend secret manager.
+- `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET`, dan `SUPABASE_SIGNED_URL_TTL` — Supabase Storage; secret key hanya di backend secret manager.
 
 Jangan menambahkan kredensial asli ke `.env.example`, source code, issue, PR, maupun log CI. Jangan memberi secret produksi kepada workflow yang menjalankan kode dari fork atau PR yang tidak tepercaya. Provider yang dikonfirmasi tim: Supabase Storage. Implementasi endpoint upload ada pada `POST /api/v1/media/images`; panduan setup ada di `docs/supabase_storage_t5.md`.
 
