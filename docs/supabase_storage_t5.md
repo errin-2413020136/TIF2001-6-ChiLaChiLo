@@ -11,7 +11,7 @@ Implementasi ini adalah fondasi integrasi layanan media. Integrasi belum diangga
 1. Buka project Supabase milik kelompok.
 2. Masuk ke **Storage** lalu buat bucket bernama sesuai `SUPABASE_STORAGE_BUCKET` (contoh: `chi-lachilo-media`).
 3. Atur bucket sebagai **Private**. Jangan mengaktifkan public access untuk bucket ini.
-4. Salin Project URL dan service_role key dari pengaturan API project.
+4. Salin Project URL dan secret key dari pengaturan API project.
 5. Simpan nilai hanya pada environment backend/hosting secrets. Jangan pernah menaruh service_role key pada source code, repository, frontend Vite, atau variabel berawalan `VITE_`.
 
 Environment backend:
@@ -19,7 +19,7 @@ Environment backend:
 | Nama | Keterangan |
 |---|---|
 | `SUPABASE_URL` | Project URL Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | Secret service role untuk backend saja |
+| `SUPABASE_SECRET_KEY` | Secret service role untuk backend saja |
 | `SUPABASE_STORAGE_BUCKET` | Nama bucket private |
 | `SUPABASE_SIGNED_URL_TTL` | Masa berlaku signed URL dalam detik (60–3600) |
 | `CORS_ORIGINS` | Daftar origin frontend dipisahkan koma |
@@ -81,3 +81,8 @@ Bukti yang perlu disimpan: konfigurasi bucket private (tanpa menampilkan secret)
 Frontend perlu mengirim file sebagai FormData dengan nama field `file` dan header Authorization Bearer. Jangan menetapkan header Content-Type multipart secara manual pada browser karena boundary dibuat otomatis. Fitur CRUD produk/bahan dan transaksi tetap berada pada modul inventory; endpoint ini hanya menangani media.
 
 Status: kode dan dokumentasi endpoint sudah ditambahkan pada branch kerja. Koneksi ke project Supabase, hasil pengujian runtime, dan bukti UI belum dikonfirmasi.
+
+
+### Catatan API key Supabase (diperbarui 30 Desember 2026)
+
+Gunakan `SUPABASE_SECRET_KEY` (`sb_secret_...`) sebagai pilihan utama untuk backend. Supabase menyatakan bahwa secret keys adalah pengganti service_role key lama dan bahwa kunci dengan hak akses tinggi harus tetap berada pada komponen server tepercaya. Kode menyediakan `SUPABASE_SERVICE_ROLE_KEY` hanya sebagai fallback migrasi untuk project lama; rencanakan penghapusannya sebelum deprecation awal 2027. Jangan pernah menaruh kedua jenis secret key pada frontend atau source control.
