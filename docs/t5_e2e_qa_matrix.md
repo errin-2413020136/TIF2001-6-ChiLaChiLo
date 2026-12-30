@@ -52,9 +52,9 @@ Nama konfigurasi yang perlu disepakati dan didokumentasikan (nilai hanya di secr
 - `DATABASE_URL` — koneksi PostgreSQL.
 - `JWT_SECRET` dan `JWT_EXPIRES_IN` — autentikasi.
 - `CORS_ORIGINS` — daftar origin frontend yang diizinkan, dipisahkan koma.
-- kredensial cloud storage sesuai provider yang dipilih (misalnya cloud name/bucket, API key, API secret atau service-role key).
+- `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_STORAGE_BUCKET`, dan `SUPABASE_SIGNED_URL_TTL` — Supabase Storage; secret key hanya di backend secret manager.
 
-Jangan menambahkan kredensial asli ke `.env.example`, source code, issue, PR, maupun log CI. Jangan memberi secret produksi kepada workflow yang menjalankan kode dari fork atau PR yang tidak tepercaya. Pilih provider dan format konfigurasi final bersama pemilik aplikasi sebelum implementasi.
+Jangan menambahkan kredensial asli ke `.env.example`, source code, issue, PR, maupun log CI. Jangan memberi secret produksi kepada workflow yang menjalankan kode dari fork atau PR yang tidak tepercaya. Provider yang dikonfirmasi tim: Supabase Storage. Implementasi endpoint upload ada pada `POST /api/v1/media/images`; panduan setup ada di `docs/supabase_storage_t5.md`.
 
 ## 4. Gerbang CI dan branch protection
 
@@ -92,11 +92,25 @@ Jangan membuat konflik buatan hanya untuk mengklaim keberhasilan tugas. Jika bel
 | Integrasi UI ke API bisnis | Belum cukup bukti dari service autentikasi yang diperiksa |
 | CRUD master lengkap | Belum terbukti pada route yang diperiksa |
 | PostgreSQL runtime E2E | Belum terbukti oleh unit test mock |
-| CORS allowlist | Konfigurasi belum terlihat pada app/env yang diperiksa |
-| Cloud media storage | Provider dan implementasi belum terbukti |
+| CORS allowlist | Middleware exact-origin ditambahkan; hasil preflight dan deployment belum diuji |
+| Cloud media storage | Endpoint Supabase Storage ditambahkan; koneksi project dan upload runtime belum diuji |
 | Branch protection | Perlu verifikasi aktual di Settings oleh admin |
 | Konflik Git aktual | Belum ada bukti yang diverifikasi pada audit ini |
 
 ## 7. Kriteria penutupan Issue #64
 
 Issue hanya dapat ditutup setelah bukti E2E, CORS, cloud media, CI terbaru, branch protection, dan status resolusi konflik dicatat dengan jujur. Jika suatu skenario tidak relevan atau tidak didukung kontrak API, jelaskan alasan dan sepakati cakupan penggantinya bersama dosen/tim.
+
+
+## 8. Pembaruan setelah implementasi Supabase
+
+Pada branch `feat/devops-supabase-storage-t5` telah ditambahkan:
+- `POST /api/v1/media/images` dengan JWT Bearer;
+- upload ke bucket private melalui Supabase Storage SDK;
+- validasi JPEG/PNG/WebP berdasarkan MIME dan signature file;
+- batas satu file dan 5 MB;
+- object path UUID dan signed URL sementara;
+- CORS exact-origin dari `CORS_ORIGINS`;
+- dokumentasi setup dan skenario verifikasi di `docs/supabase_storage_t5.md`.
+
+Status E2E-08 sampai E2E-12 tetap **Belum diuji** sampai bucket dan environment Supabase milik kelompok diisi dan request aktual dijalankan. Dependensi backend sudah ditambahkan pada `server/package.json`; lockfile server belum dibuat/diuji dalam sesi ini. Jangan menyatakan CI lulus sebelum workflow PR selesai.
