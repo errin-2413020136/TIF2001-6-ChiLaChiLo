@@ -23,7 +23,7 @@ const ingredientSeed = [
 ]
 const sizes = ['Small', 'Medium Jumbo', 'Large', 'Mozarella', 'K. Lava']
 const freezerSizes = ['Small', 'Medium Jumbo', 'Large', 'Mozarella', 'K. Lava']
-const chickenPrice = (name, food) => { const normalized = name === 'Medium Jumbo' ? 'Medium' : name; return food.find((item) => item.name.toLowerCase() === normalized.toLowerCase())?.price || 0 }
+const chickenPrice = (name, food) => { const normalized = name === 'Medium Jumbo' ? 'Medium' : name; const key = normalized.toLowerCase().replace(/[.\s-]/g, ''); if (key === 'mozarella' || key === 'mozzarella') return 20000; if (key === 'klava' || key === 'hotlava') return 3000; return food.find((item) => item.name.toLowerCase() === normalized.toLowerCase())?.price || 0 }
 const blankChicken = () => sizes.map((size) => ({ size, start: '', end: '', sold: 0, total: 0 }))
 const blankFreezer = () => freezerSizes.map((size) => ({ size, start: '', added: '', sold: '' }))
 const freshRecap = (shift = 'Pagi', branch = 'Pusat') => ({ date: new Date().toISOString().slice(0, 10), person: 'Admin', shift, branch, chicken: blankChicken(), qris: '', shopping: '', freezer: blankFreezer() })
